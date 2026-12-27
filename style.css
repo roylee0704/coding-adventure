@@ -447,10 +447,10 @@ dialog {
   color: #bd1034;
 }
 /* Look Ahead has no arrow pad, so its code and message grow to fill the panel. */
-.look :is(#arrows, .edits) {
+[data-game='Look Ahead'] :is(#arrows, .edits) {
   display: none;
 }
-.look #message {
+[data-game='Look Ahead'] #message {
   flex: 1;
   height: auto;
   min-height: 172px;
@@ -463,7 +463,7 @@ dialog {
   border-radius: 20px;
   font-size: 20px;
 }
-.look #message::before {
+[data-game='Look Ahead'] #message::before {
   content: '';
   width: 72px;
   height: 72px;
@@ -500,6 +500,37 @@ dialog {
 [data-key='R'] {
   --color: #fb648d;
   --shade: #d33566;
+}
+[data-key='M'] {
+  --color: #ffc62b;
+  --shade: #d18a00;
+}
+[data-key] img {
+  width: 66%;
+}
+#spell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  font-size: 24px;
+}
+#spell img {
+  width: 34px;
+}
+#spell span {
+  width: 34px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+}
+#spell .playing,
+#spell .blocked {
+  scale: 1.15;
+  outline-width: 3px;
+  outline-offset: 1px;
 }
 [data-key] svg {
   width: 53%;
@@ -711,6 +742,12 @@ dialog i {
   #levels {
     margin-top: 20px;
   }
+  [data-game='Magic Move'] #arrows button {
+    height: 58px;
+  }
+  #spell {
+    height: 34px;
+  }
 }
 @media (max-width: 760px) {
   .bar,
@@ -745,7 +782,7 @@ dialog i {
   }
   nav {
     gap: 5px;
-    margin: 14px 0 0;
+    margin: 10px 0 0;
   }
   nav button {
     flex: 1 1 0;
@@ -758,7 +795,7 @@ dialog i {
     width: 21px;
   }
   .quest {
-    margin: 17px auto 11px;
+    margin: 13px auto 9px;
     gap: 7px;
   }
   .quest h2 {
@@ -780,7 +817,7 @@ dialog i {
     border-width: 4px;
   }
   #field {
-    height: clamp(220px, 36svh, 360px);
+    height: clamp(220px, 33svh, 360px);
     padding: 0;
     display: flex;
     justify-content: center;
@@ -818,14 +855,14 @@ dialog i {
   #message {
     font-size: 16px;
   }
-  .look #message {
+  [data-game='Look Ahead'] #message {
     grid-template-columns: auto 1fr;
     align-items: center;
     min-height: 84px;
     font-size: 18px;
     text-align: left;
   }
-  .look #message::before {
+  [data-game='Look Ahead'] #message::before {
     width: 52px;
     height: 52px;
   }
@@ -836,8 +873,11 @@ dialog i {
     height: 54px;
     border-radius: 14px;
   }
-  #arrows svg {
+  #arrows :is(svg, img) {
     max-width: 35px;
+  }
+  #spell {
+    height: 34px;
   }
   .edits button {
     font-size: 15px;

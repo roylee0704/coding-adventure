@@ -2,7 +2,7 @@ import { LEVELS_PER_GAME, MOVES, gameOf, games, levels, trace } from './levels.m
 
 const $ = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('nav button')];
-const directions = { L: 'Left', U: 'Up', D: 'Down', R: 'Right' };
+const directions = { L: 'Left', U: 'Up', D: 'Down', R: 'Right', M: 'Magic' };
 const dialog = $('dialog');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let index,
@@ -56,7 +56,8 @@ function image(name, alt = '') {
   return img;
 }
 
-function arrow() {
+function block(key) {
+  if (key === 'M') return image('wand');
   const icon = $('#arrow').content.cloneNode(true);
   if (game.repeat > 1) {
     const repeat = document.createElement('small');
@@ -114,7 +115,7 @@ function load(i) {
   selected = guess = null;
   footprints = 0;
   history = [];
-  $('main').className = game.look ? 'look' : '';
+  $('main').dataset.game = game.name;
   tabs.forEach((tab, g) => tab.setAttribute('aria-pressed', g === gameOf(i)));
   $('#mission').textContent = game.mission;
   $('#owner').textContent = game.look ? 'Pip’s code' : 'Your code';
@@ -145,11 +146,26 @@ function load(i) {
     const button = document.createElement('button');
     button.dataset.key = key;
     button.setAttribute('aria-label', directions[key]);
-    button.append(arrow());
+    button.append(block(key));
     $('#arrows').append(button);
   }
+  showSpell(puzzle.magic);
   render();
   progress();
+}
+
+function showSpell(magic) {
+  $('#spell').hidden = !magic;
+  if (!magic) return;
+  const moves = [...magic].map((key) => {
+    const chip = document.createElement('span');
+    chip.dataset.key = key;
+    chip.append(block(key));
+    return chip;
+  });
+  $('#spell').replaceChildren(image('wand'), '=', ...moves);
+  const names = [...magic].map((key) => directions[key].toLowerCase());
+  $('#spell').setAttribute('aria-label', `Magic runs ${names.join(', ')}`);
 }
 
 function render(message) {
@@ -159,7 +175,7 @@ function render(message) {
   document.body.className = ready ? 'ready' : '';
   $('#pip').src = 'bot.svg';
   move($('#pip'), puzzle.start);
-  document.querySelectorAll('.trail,.suggest').forEach((el) => el.classList.remove('trail', 'suggest'));
+  document.querySelectorAll('.trail,.suggest,.blocked').forEach((el) => el.classList.remove('trail', 'suggest', 'blocked'));
   if (game.look) renderGuess();
   if (puzzle.key !== undefined) openGate(false);
   $('#flag').hidden = guess === null;
@@ -170,7 +186,7 @@ function render(message) {
     slot.setAttribute('aria-label', `Step ${i + 1}: ${directions[key] || 'empty'}`);
     if (key) {
       slot.dataset.key = key;
-      slot.append(arrow());
+      slot.append(block(key));
     }
     if (game.look) {
       slot.role = 'img';
@@ -193,9 +209,13 @@ function render(message) {
 
 function prompt(full) {
   if (game.look && guess === null) return 'Tap the square where you think Pip will stop.';
-  if (selected !== null) return 'Pick a new arrow.';
+  if (selected !== null) return `Pick a new ${noun()}.`;
   if (!game.look && puzzle.initial && program === puzzle.initial) return 'Tap the arrow you want to fix.';
-  return full ? 'Ready? Tap Run!' : 'Tap arrows to add steps.';
+  return full ? 'Ready? Tap Run!' : `Tap ${noun()}s to add steps.`;
+}
+
+function noun() {
+  return puzzle.magic ? 'block' : 'arrow';
 }
 
 function renderGuess() {
@@ -219,7 +239,7 @@ function add(key) {
   const i = selected ?? program.length;
   program = program.slice(0, i) + key + program.slice(i + 1);
   selected = null;
-  tone({ L: 392, U: 494, D: 587, R: 659 }[key]);
+  tone({ L: 392, U: 494, D: 587, R: 659, M: 784 }[key]);
   render();
 }
 
@@ -252,7 +272,7 @@ function lock(on) {
 async function run() {
   if (running) return;
   if (game.look && guess === null) return render('Tap a square first!');
-  if (!program) return render('Tap an arrow first!');
+  if (!program) return render(puzzle.magic ? 'Tap a block first!' : 'Tap an arrow first!');
   const { path, outcome, stop, wrong, bump } = trace(puzzle, program, game.repeat);
   const moves = outcome === 'blocked' ? [...path, { square: null, command: stop }] : path;
   lock(true);
@@ -263,11 +283,14 @@ async function run() {
   for (const [i, { square, command }] of moves.entries()) {
     const slot = $('#code').children[command];
     const badge = slot.querySelector('small');
-    const count = moves[i - 1]?.command === command ? 2 : 1;
+    const count = moves.slice(0, i + 1).filter((move) => move.command === command).length;
+    const inner = program[command] === 'M' && $('#spell').querySelectorAll('span')[count - 1];
     slot.classList.add('playing');
+    if (inner) inner.classList.add('playing');
     if (badge) badge.textContent = count;
     if (square === null) {
       bonk(slot, stop, wrong, bump);
+      if (inner) inner.classList.add('blocked');
       await wait(400);
     } else {
       $('#cells').children[position].classList.add('trail');
@@ -281,6 +304,7 @@ async function run() {
         await wait(500);
       }
     }
+    if (inner) inner.classList.remove('playing');
     if (moves[i + 1]?.command !== command) {
       slot.classList.remove('playing');
       if (badge) badge.textContent = `×${game.repeat}`;
@@ -304,6 +328,12 @@ async function run() {
   }
 }
 
+function bumpMessage(here, locked) {
+  if (locked) return 'The gate is locked! Get the key first.';
+  if (here) return `Bonk! Pick a new ${noun()} for the red step.`;
+  return 'Bonk! An earlier step needs fixing.';
+}
+
 // Shows the bump without a render, so Pip stays where it happened.
 function bonk(slot, stop, wrong, { direction, locked }) {
   const [x, y] = MOVES[direction];
@@ -317,11 +347,7 @@ function bonk(slot, stop, wrong, { direction, locked }) {
     selected = stop;
     slot.classList.add('selected');
   }
-  $('#message').textContent = locked
-    ? 'The gate is locked! Get the key first.'
-    : wrong === stop
-      ? 'Bonk! Pick a new arrow for the red step.'
-      : 'Bonk! An earlier step needs fixing.';
+  $('#message').textContent = bumpMessage(wrong === stop, locked);
 }
 
 function show(title, details, label, action, art = 'bot') {
@@ -457,7 +483,9 @@ $('#level').onclick = () => {
 };
 document.onkeydown = (e) => {
   if (running || dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
-  const key = [...game.commands].find((k) => 'Arrow' + directions[k] === e.key);
+  const key = [...game.commands].find(
+    (k) => 'Arrow' + directions[k] === e.key || (k === 'M' && e.key.toLowerCase() === 'm'),
+  );
   if (key) {
     e.preventDefault();
     add(key);

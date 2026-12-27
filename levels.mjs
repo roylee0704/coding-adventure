@@ -15,15 +15,16 @@ export function step(position, direction, rocks) {
 // Follows a program from the start. `stop` is the command that bumped, and `wrong` is the first one
 // that differs from the answer. Both can be null, and a bump can come after the real mistake.
 // `bump` is the move that failed. A level's `gate` is a wall until Pip has stood on its `key`.
-export function trace({ start, goal, rocks, key, gate, answer }, program, repeat) {
+// The command M runs the level's `magic` moves.
+export function trace({ start, goal, rocks, key, gate, magic, answer }, program, repeat) {
   const path = [];
   const mistake = [...program].findIndex((key, i) => key !== answer[i]);
   const wrong = mistake < 0 ? null : mistake;
   let square = start;
   let walls = [...rocks, gate];
   for (let command = 0; command < program.length; command++) {
-    for (let i = 0; i < repeat; i++) {
-      const direction = program[command];
+    const moves = program[command] === 'M' ? magic : program[command].repeat(repeat);
+    for (const direction of moves) {
       const next = step(square, direction, walls);
       if (next === null) {
         const locked = step(square, direction, rocks) === gate;
@@ -78,6 +79,13 @@ export const games = [
     commands: 'LUDR',
     repeat: 1,
   },
+  {
+    name: 'Magic Move',
+    badge: 'Magic Maker',
+    mission: 'The wand does many moves!',
+    commands: 'LUDRM',
+    repeat: 1,
+  },
 ];
 export const gameOf = (level) => Math.floor(level / LEVELS_PER_GAME);
 
@@ -116,4 +124,11 @@ export const levels = [
   { start: 13, goal: 4, key: 18, gate: 9, rocks: [0, 3, 6, 14, 17], answer: 'DUURU', initial: '' },
   { start: 7, goal: 5, key: 17, gate: 10, rocks: [1, 3, 6, 8, 11, 19], answer: 'DDLLUU', initial: '' },
   { start: 19, goal: 6, key: 17, gate: 7, rocks: [1, 10, 11, 16, 18], answer: 'ULLDUUL', initial: '' },
+
+  // 25-29, functions: M runs the `magic` moves, and arrows alone need more slots than there are.
+  { start: 12, goal: 3, magic: 'RU', rocks: [0, 7, 10, 18], answer: 'MU', initial: '' },
+  { start: 16, goal: 4, magic: 'RU', rocks: [1, 14, 18, 19], answer: 'MMM', initial: '' },
+  { start: 15, goal: 14, magic: 'URRD', rocks: [3, 11, 13, 16, 18], answer: 'UMM', initial: '' },
+  { start: 14, goal: 15, magic: 'ULLD', rocks: [6, 13, 18, 19], answer: 'MDM', initial: '' },
+  { start: 5, goal: 9, magic: 'DRRU', rocks: [0, 4, 8, 13, 15, 16], answer: 'MDMU', initial: '' },
 ];

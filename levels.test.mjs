@@ -4,11 +4,11 @@ import { LEVELS_PER_GAME, gameOf, games, levels, step, trace } from './levels.mj
 
 const DIRECTIONS = ['U', 'D', 'L', 'R'];
 
-function shortestPrograms(level, repeat) {
+function shortestPrograms(level, { commands, repeat }) {
   let programs = [''];
   for (let length = 1; length <= 7; length++) {
     programs = programs
-      .flatMap((program) => DIRECTIONS.map((direction) => program + direction))
+      .flatMap((program) => [...commands].map((command) => program + command))
       .filter((program) => trace(level, program, repeat).outcome !== 'blocked');
     const winners = programs.filter((program) => trace(level, program, repeat).outcome === 'goal');
     if (winners.length > 0) return winners;
@@ -89,6 +89,19 @@ test('a gate blocks until Pip has been to the key', () => {
   assert.deepEqual(trace(level, 'LL', 1).bump, { direction: 'L', locked: false }, 'an edge is not a gate');
 });
 
+test('a magic block runs its whole move list as one command', () => {
+  const level = { start: 5, goal: 7, magic: 'URRD', rocks: [6], answer: 'M' };
+  assert.deepEqual(trace(level, 'M', 1).path, [
+    { square: 0, command: 0 }, { square: 1, command: 0 },
+    { square: 2, command: 0 }, { square: 7, command: 0 },
+  ]);
+  assert.equal(trace({ ...level, goal: 2 }, 'M', 1).outcome, 'missed', 'the goal waits for the whole block');
+  assert.deepEqual(trace({ ...level, rocks: [2] }, 'M', 1), {
+    path: [{ square: 0, command: 0 }, { square: 1, command: 0 }],
+    outcome: 'blocked', stop: 0, wrong: null, bump: { direction: 'R', locked: false },
+  });
+});
+
 test('every game has its five levels', () => {
   assert.equal(levels.length, games.length * LEVELS_PER_GAME);
 });
@@ -102,17 +115,18 @@ test('levels that players already have stars for never move', () => {
 
 levels.forEach((level, index) => {
   const { start, goal, rocks, key, gate, answer, initial } = level;
-  const { name, repeat, look } = games[gameOf(index)];
-  if (look) return;
+  const game = games[gameOf(index)];
+  const { name, repeat } = game;
+  if (game.look) return;
 
   test(`level ${index + 1} (${name}) is a fair puzzle`, () => {
     const squares = [start, goal, ...rocks, ...(name === 'Key Quest' ? [key, gate] : [])];
     assert.equal(new Set(squares).size, squares.length, 'start, goal and rocks overlap');
     assert.ok(squares.every((square) => Number.isInteger(square) && square >= 0 && square < 20));
 
-    assert.deepEqual(shortestPrograms(level, repeat), [answer], 'answer is not the only shortest one');
+    assert.deepEqual(shortestPrograms(level, game), [answer], 'answer is not the only shortest one');
     const { path } = trace(level, answer, repeat);
-    assert.equal(path.findIndex(({ square }) => square === goal), answer.length * repeat - 1);
+    assert.equal(path.findIndex(({ square }) => square === goal), path.length - 1);
 
     if (name === 'Star Trail') assert.ok(answer.length >= 3 && answer.length <= 6);
 
@@ -120,6 +134,13 @@ levels.forEach((level, index) => {
       assert.ok(answer.length <= 7);
       assert.ok(!reachable({ ...level, key: undefined }).has(goal), 'the star must need the key');
       assert.ok(reachable(level).has(goal));
+    }
+
+    if (name === 'Magic Move') {
+      assert.match(level.magic, /^[LUDR]{2,4}$/);
+      assert.ok(answer.includes('M'));
+      const [plain] = shortestPrograms(level, { commands: 'LUDR', repeat });
+      assert.ok(!plain || plain.length > answer.length, 'arrows alone must not fit the slots');
     }
 
     if (name !== 'Bug Fix') {
@@ -133,6 +154,11 @@ levels.forEach((level, index) => {
     ).filter((program) => trace(level, program, repeat).outcome === 'goal');
     assert.deepEqual(repairs, [answer], 'exactly one replacement must fix the program');
   });
+});
+
+test('Magic Move uses the magic block more than once in at least three levels', () => {
+  const twice = levels.filter(({ magic, answer }) => magic && answer.split('M').length > 2);
+  assert.ok(twice.length >= 3);
 });
 
 test('Look Ahead shows a whole program that never bumps, and hides where it ends', () => {
