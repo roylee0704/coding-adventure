@@ -117,6 +117,7 @@ function load(i) {
   history = [];
   $('main').dataset.game = game.name;
   tabs.forEach((tab, g) => tab.setAttribute('aria-pressed', g === gameOf(i)));
+  showTab(tabs[gameOf(i)]);
   $('#mission').textContent = game.mission;
   $('#owner').textContent = game.look ? 'Pip’s code' : 'Your code';
   $('#level').textContent = `Level ${number(i)}`;
@@ -152,6 +153,12 @@ function load(i) {
   showSpell(puzzle.magic);
   render();
   progress();
+}
+
+// On a phone the tabs scroll sideways. This moves only that row, never the page.
+function showTab(tab) {
+  const nav = tab.parentElement;
+  nav.scrollLeft = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
 }
 
 function showSpell(magic) {

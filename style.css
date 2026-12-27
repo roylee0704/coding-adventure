@@ -154,17 +154,19 @@ nav {
   margin: 28px auto 0;
 }
 nav button {
-  flex: 0 1 180px;
-  gap: 8px;
-  font-size: 18px;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 0;
+  font-size: 16px;
+  line-height: 1;
   border: 2px solid var(--line);
-  height: 54px;
-  border-radius: 30px;
+  border-radius: 16px;
   box-shadow: 0 4px #dfdef1;
 }
 nav img,
 nav svg {
-  width: 29px;
+  width: 26px;
 }
 nav [aria-pressed='true'],
 #levels [aria-current='true'],
@@ -680,19 +682,17 @@ dialog i {
   pointer-events: none;
   border-radius: 4px;
 }
-@media (max-width: 960px) {
-  /* Six tiles in one row, with the icon over a two-word label. */
-  nav button {
-    flex-direction: column;
-    gap: 2px;
-    border-radius: 16px;
-    font-size: 16px;
-    line-height: 1;
-    height: 60px;
+@media (max-width: 1150px) {
+  nav {
+    gap: 6px;
   }
-  nav svg,
-  nav img {
-    width: 24px;
+  nav button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 960px) {
+  nav button {
+    word-spacing: 100vw; /* Every label breaks into two lines. */
   }
   .panel {
     padding: 16px;
@@ -724,7 +724,12 @@ dialog i {
     margin-top: 14px;
   }
   nav button {
-    height: 46px;
+    gap: 2px;
+    padding: 2px 0;
+  }
+  nav svg,
+  nav img {
+    width: 22px;
   }
   .quest {
     margin: 14px auto 10px;
@@ -780,15 +785,25 @@ dialog i {
   svg {
     width: 21px;
   }
+  /* One row that scrolls sideways to the edge of the screen, where a cut-off tile shows there is more.
+     The padding leaves room for the shadow and the focus ring, and the margins take it back. */
   nav {
+    position: relative; /* The script reads each tile's offset in the row. */
+    justify-content: flex-start;
     gap: 5px;
-    margin: 10px 0 0;
+    margin: 3px -3vw -8px;
+    padding: 7px 3vw 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
   }
   nav button {
-    flex: 1 1 0;
+    flex: 0 0 calc((100% - 25px) / 5.3);
+    gap: 2px;
+    padding: 0;
     font-size: 13px;
     height: 54px;
-    word-spacing: 100vw; /* Every label breaks into two lines. */
   }
   nav svg,
   nav img {
@@ -930,7 +945,7 @@ dialog i {
     height: 51px;
   }
   nav {
-    margin-top: 9px;
+    margin-top: 2px;
   }
   .quest {
     margin: 12px auto 8px;
@@ -962,6 +977,7 @@ dialog i {
   * {
     animation: none !important;
     transition: none !important;
+    scroll-behavior: auto !important;
   }
   dialog i {
     display: none;
