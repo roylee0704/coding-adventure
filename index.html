@@ -51,6 +51,7 @@
             />
           </svg>
         </button>
+        <button><img src="flag.svg" alt="" /></button>
       </nav>
       <div class="quest">
         <button id="level" aria-label="Choose a level"></button>
@@ -61,11 +62,12 @@
           <div id="board">
             <div id="cells"></div>
             <img id="pip" src="bot.svg" alt="Pip" />
+            <img id="flag" src="flag.svg" alt="" hidden />
           </div>
         </section>
         <section class="panel">
           <div class="row">
-            <h2>Your code</h2>
+            <h2 id="owner"></h2>
             <button id="hint">
               <svg viewBox="0 0 24 24">
                 <path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Z" fill="#ffdb48" />

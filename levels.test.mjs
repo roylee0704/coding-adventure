@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gameOf, games, levels, step, trace } from './levels.mjs';
+import { LEVELS_PER_GAME, gameOf, games, levels, step, trace } from './levels.mjs';
 
 const DIRECTIONS = ['U', 'D', 'L', 'R'];
 
@@ -65,16 +65,21 @@ test('trace checks the goal only after both repeats', () => {
   assert.equal(trace({ ...level, rocks: [2] }, 'R', 2).outcome, 'blocked');
 });
 
-test('there are 15 levels and the first is the agreed one', () => {
-  assert.equal(levels.length, 15);
-  assert.deepEqual(levels[0], {
-    start: 10, goal: 13, rocks: [2, 4, 6, 9, 16, 18], answer: 'RRR', initial: '',
-  });
+test('every game has its five levels', () => {
+  assert.equal(levels.length, games.length * LEVELS_PER_GAME);
+});
+
+test('levels that players already have stars for never move', () => {
+  assert.equal(
+    levels.slice(0, 15).map(({ start, answer }) => start + answer).join(' '),
+    '10RRR 15RRUU 0RDDRR 4LDLDL 15UURRDD 5RRDR 19LULL 1DDRRR 13ULLDL 16UURRUR 10RU 9LD 8DLU 10RRU 10RURD',
+  );
 });
 
 levels.forEach((level, index) => {
   const { start, goal, rocks, answer, initial } = level;
-  const { name, repeat } = games[gameOf(index)];
+  const { name, repeat, look } = games[gameOf(index)];
+  if (look) return;
 
   test(`level ${index + 1} (${name}) is a fair puzzle`, () => {
     const squares = [start, goal, ...rocks];
@@ -98,4 +103,25 @@ levels.forEach((level, index) => {
     ).filter((program) => trace(level, program, repeat).outcome === 'goal');
     assert.deepEqual(repairs, [answer], 'exactly one replacement must fix the program');
   });
+});
+
+test('Look Ahead shows a whole program that never bumps, and hides where it ends', () => {
+  const reading = levels.filter((_, index) => games[gameOf(index)].name === 'Look Ahead');
+  assert.equal(reading.length, LEVELS_PER_GAME);
+  for (const level of reading) {
+    const { start, goal, rocks, answer, initial } = level;
+    assert.equal(goal, undefined, 'a star would give the end away');
+    assert.equal(initial, answer);
+    assert.match(answer, /(.)(?!\1)[LUDR]/, 'the path needs a turn');
+    const { path, outcome } = trace(level, initial, 1);
+    assert.equal(outcome, 'missed');
+    assert.equal(path.length, answer.length);
+    assert.ok(![start, ...path.map(({ square }) => square)].some((square) => rocks.includes(square)));
+  }
+  assert.deepEqual(reading.map(({ answer }) => answer.length), [3, 4, 5, 5, 6]);
+  const crossed = reading.map((level) => {
+    const squares = [level.start, ...trace(level, level.answer, 1).path.map(({ square }) => square)];
+    return new Set(squares).size < squares.length;
+  });
+  assert.deepEqual(crossed, [false, false, false, true, true], 'only the last two double back');
 });

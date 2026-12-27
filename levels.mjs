@@ -56,6 +56,14 @@ export const games = [
     commands: 'LUDR',
     repeat: 2,
   },
+  {
+    name: 'Look Ahead',
+    badge: 'Code Reader',
+    mission: 'Where will Pip stop?',
+    commands: '',
+    repeat: 1,
+    look: true, // The program is fixed, and the player picks the square where it ends.
+  },
 ];
 export const gameOf = (level) => Math.floor(level / LEVELS_PER_GAME);
 
@@ -80,4 +88,11 @@ export const levels = [
   { start: 8, goal: 6, rocks: [1, 4, 7, 12, 14], answer: 'DLU', initial: '' },
   { start: 10, goal: 4, rocks: [3, 5, 7, 16], answer: 'RRU', initial: '' },
   { start: 10, goal: 14, rocks: [1, 5, 8, 13, 17], answer: 'RURD', initial: '' },
+
+  // 15-19, reading: `initial` is the whole program, and there is no goal because the end is the secret.
+  { start: 11, rocks: [3, 6, 14, 15, 17], answer: 'RRU', initial: 'RRU' },
+  { start: 4, rocks: [2, 6, 13, 15, 19], answer: 'DLLD', initial: 'DLLD' },
+  { start: 15, rocks: [2, 5, 9, 13, 17], answer: 'URRUR', initial: 'URRUR' },
+  { start: 2, rocks: [0, 4, 8, 11, 16], answer: 'DDRRL', initial: 'DDRRL' },
+  { start: 6, rocks: [1, 4, 10, 15, 18], answer: 'RRDLLU', initial: 'RRDLLU' },
 ];

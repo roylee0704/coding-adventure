@@ -10,6 +10,8 @@ let index,
   puzzle,
   program,
   selected,
+  guess, // The square with the flag, in Look Ahead.
+  footprints, // How many steps Look Ahead has given away.
   running = false;
 let history = [];
 let audio;
@@ -64,9 +66,15 @@ function arrow() {
   return icon;
 }
 
-function move(position) {
-  $('#pip').style.left = `${(position % 5) * 20}%`;
-  $('#pip').style.top = `${Math.floor(position / 5) * 25}%`;
+function star() {
+  const img = image('star', 'Star');
+  img.className = 'star';
+  return img;
+}
+
+function move(piece, position) {
+  piece.style.left = `${(position % 5) * 20}%`;
+  piece.style.top = `${Math.floor(position / 5) * 25}%`;
 }
 
 function progress() {
@@ -97,20 +105,30 @@ function load(i) {
   game = games[gameOf(i)];
   puzzle = levels[i];
   program = puzzle.initial;
-  selected = null;
+  selected = guess = null;
+  footprints = 0;
   history = [];
+  $('main').className = game.look ? 'look' : '';
   tabs.forEach((tab, g) => tab.setAttribute('aria-pressed', g === gameOf(i)));
   $('#mission').textContent = game.mission;
+  $('#owner').textContent = game.look ? 'Pip’s code' : 'Your code';
   $('#level').textContent = `Level ${number(i)}`;
   $('#reset').lastChild.textContent = puzzle.initial ? 'Reset' : 'Clear';
   $('#cells').replaceChildren();
   for (let p = 0; p < 20; p++) {
-    const cell = document.createElement('div');
-    if (puzzle.rocks.includes(p)) cell.append(image('rock', 'Rock'));
-    if (puzzle.goal === p) {
-      const star = image('star', 'Star');
-      star.className = 'star';
-      cell.append(star);
+    const cell = document.createElement(game.look ? 'button' : 'div');
+    const rock = puzzle.rocks.includes(p);
+    if (rock) cell.append(image('rock', 'Rock'));
+    if (puzzle.goal === p) cell.append(star());
+    if (game.look) {
+      const extra = rock ? ', rock' : p === puzzle.start ? ', Pip starts here' : '';
+      cell.setAttribute('aria-label', `Row ${Math.floor(p / 5) + 1}, column ${(p % 5) + 1}${extra}`);
+      cell.disabled = rock;
+      cell.onclick = () => {
+        guess = p;
+        tone(587);
+        render();
+      };
     }
     $('#cells').append(cell);
   }
@@ -129,19 +147,26 @@ function load(i) {
 function render(message) {
   const full = program.length === puzzle.answer.length;
   const edited = program !== puzzle.initial;
-  const ready = full && edited && selected === null && !running;
+  const ready = !running && (game.look ? guess !== null : full && edited && selected === null);
   document.body.className = ready ? 'ready' : '';
   $('#pip').src = 'bot.svg';
-  move(puzzle.start);
+  move($('#pip'), puzzle.start);
   document.querySelectorAll('.trail,.suggest').forEach((el) => el.classList.remove('trail', 'suggest'));
+  if (game.look) renderGuess();
+  $('#flag').hidden = guess === null;
   $('#code').replaceChildren();
   for (let i = 0; i < puzzle.answer.length; i++) {
-    const slot = document.createElement('button');
+    const slot = document.createElement(game.look ? 'span' : 'button');
     const key = program[i];
     slot.setAttribute('aria-label', `Step ${i + 1}: ${directions[key] || 'empty'}`);
     if (key) {
       slot.dataset.key = key;
       slot.append(arrow());
+    }
+    if (game.look) {
+      slot.role = 'img';
+      slot.classList.toggle('suggest', i === footprints - 1 && !running);
+    } else if (key) {
       slot.onclick = () => {
         const bumped = slot.classList.contains('blocked');
         selected = selected === i && !bumped ? null : i;
@@ -154,15 +179,25 @@ function render(message) {
   }
   $('#undo').disabled = !history.length;
   $('#reset').disabled = !edited;
-  $('#message').textContent =
-    message ||
-    (selected !== null
-      ? 'Pick a new arrow.'
-      : puzzle.initial && !edited
-        ? 'Tap the arrow you want to fix.'
-        : full
-          ? 'Ready? Tap Run!'
-          : 'Tap arrows to add steps.');
+  $('#message').textContent = message || prompt(full);
+}
+
+function prompt(full) {
+  if (game.look && guess === null) return 'Tap the square where you think Pip will stop.';
+  if (selected !== null) return 'Pick a new arrow.';
+  if (!game.look && puzzle.initial && program === puzzle.initial) return 'Tap the arrow you want to fix.';
+  return full ? 'Ready? Tap Run!' : 'Tap arrows to add steps.';
+}
+
+function renderGuess() {
+  const cells = [...$('#cells').children];
+  cells.forEach((cell, p) => cell.setAttribute('aria-pressed', p === guess));
+  if (guess !== null) move($('#flag'), guess);
+  $('#flag').classList.toggle('held', guess === puzzle.start);
+  if (running) return;
+  const { path } = trace(puzzle, program, game.repeat);
+  for (const { square } of path.slice(0, footprints)) cells[square].classList.add('trail');
+  if (footprints) cells[path[footprints - 1].square].classList.add('suggest');
 }
 
 function add(key) {
@@ -179,7 +214,19 @@ function add(key) {
   render();
 }
 
+function footprint() {
+  footprints = Math.min(footprints + 1, program.length);
+  const way = directions[program[footprints - 1]].toLowerCase();
+  render(
+    footprints < program.length
+      ? `Step ${footprints}: Pip goes ${way}.`
+      : `Last step: Pip goes ${way}. He stops there!`,
+  );
+  tone(880);
+}
+
 function hint() {
+  if (game.look) return footprint();
   const i = [...puzzle.answer].findIndex((key, i) => key !== program[i]);
   selected = i >= 0 && i < program.length ? i : null;
   if (i < 0) return render('Looks good! Tap Run.');
@@ -195,6 +242,7 @@ function lock(on) {
 
 async function run() {
   if (running) return;
+  if (game.look && guess === null) return render('Tap a square first!');
   if (!program) return render('Tap an arrow first!');
   const { path, outcome, stop, wrong } = trace(puzzle, program, game.repeat);
   const moves = outcome === 'blocked' ? [...path, { square: null, command: stop }] : path;
@@ -215,7 +263,7 @@ async function run() {
     } else {
       $('#cells').children[position].classList.add('trail');
       position = square;
-      move(position);
+      move($('#pip'), position);
       tone(300 + command * 65 + count * 30);
       await wait(490);
     }
@@ -224,8 +272,17 @@ async function run() {
       if (badge) badge.textContent = `×${game.repeat}`;
     }
   }
+  if (game.look && position === guess) {
+    $('#flag').hidden = true;
+    $('#cells').children[position].append(star());
+    return win();
+  }
   if (outcome === 'goal') return win();
   lock(false);
+  if (game.look) {
+    $('#message').textContent = 'Pip stopped somewhere else. Move your flag and try again!';
+    return;
+  }
   if (outcome === 'missed') {
     if (wrong === null) $('#code').children[program.length].classList.add('next');
     $('#message').textContent =
@@ -383,7 +440,7 @@ $('#level').onclick = () => {
 };
 document.onkeydown = (e) => {
   if (running || dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
-  const key = Object.keys(directions).find((k) => 'Arrow' + directions[k] === e.key);
+  const key = [...game.commands].find((k) => 'Arrow' + directions[k] === e.key);
   if (key) {
     e.preventDefault();
     add(key);

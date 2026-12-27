@@ -23,6 +23,9 @@ body {
     sans-serif;
   min-height: 100vh;
 }
+[hidden] {
+  display: none !important;
+}
 button {
   display: inline-flex;
   align-items: center;
@@ -147,15 +150,15 @@ nav,
   justify-content: center;
 }
 nav {
-  gap: 12px;
+  gap: 10px;
   margin: 28px auto 0;
 }
 nav button {
-  gap: 10px;
-  font-size: 19px;
+  flex: 0 1 180px;
+  gap: 8px;
+  font-size: 18px;
   border: 2px solid var(--line);
   height: 54px;
-  padding: 0 25px;
   border-radius: 30px;
   box-shadow: 0 4px #dfdef1;
 }
@@ -228,7 +231,7 @@ dialog {
   grid-template-rows: repeat(4, 1fr);
   height: 100%;
 }
-#cells div {
+#cells > * {
   margin: 2%;
   border-radius: 16%;
   background: #c5ee7d;
@@ -239,13 +242,13 @@ dialog {
   place-items: center;
   position: relative;
 }
-#cells div:nth-child(even) {
+#cells > :nth-child(even) {
   background: #b0e76c;
   box-shadow:
     inset 0 4px #cffa88,
     inset 0 -5px #86c446;
 }
-#cells div:empty:nth-child(3n + 2)::after {
+#cells > :empty:nth-child(3n + 2)::after {
   content: '';
   position: absolute;
   width: 18%;
@@ -254,6 +257,14 @@ dialog {
   top: 60%;
   left: 20%;
   clip-path: polygon(0 20%, 40% 55%, 42% 0, 65% 55%, 100% 10%, 80% 100%, 20% 100%);
+}
+#cells button:enabled:is(:hover, :active) {
+  filter: brightness(1.08);
+  transform: none;
+}
+#cells button:focus-visible {
+  outline-offset: -2px;
+  z-index: 1;
 }
 #cells img {
   width: 86%;
@@ -270,6 +281,21 @@ dialog {
   aspect-ratio: 1;
   background: #fff8c9;
   border-radius: 50%;
+}
+#flag {
+  position: absolute;
+  width: 15%;
+  margin: -1.5% 0 0 4.5%;
+  animation: plant 0.25s ease-out;
+}
+#flag.held {
+  margin-left: 10.5%; /* Beside Pip, so it never hides his face. */
+}
+@keyframes plant {
+  from {
+    opacity: 0;
+    transform: translateY(-40%);
+  }
 }
 #pip {
   position: absolute;
@@ -365,7 +391,9 @@ dialog {
   border-radius: 20px;
   justify-content: center;
 }
-#code button {
+#code > * {
+  display: grid;
+  place-items: center;
   flex: 1;
   max-width: 66px;
   aspect-ratio: 1;
@@ -396,6 +424,29 @@ dialog {
 }
 .bonk #message {
   color: #bd1034;
+}
+/* Look Ahead has no arrow pad, so its code and message grow to fill the panel. */
+.look :is(#arrows, .edits) {
+  display: none;
+}
+.look #message {
+  flex: 1;
+  height: auto;
+  min-height: 172px;
+  text-wrap: balance;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: #fff6d8;
+  border-radius: 20px;
+  font-size: 20px;
+}
+.look #message::before {
+  content: '';
+  width: 72px;
+  height: 72px;
+  background: url(flag.svg) center/contain no-repeat;
 }
 #arrows,
 .edits {
@@ -578,6 +629,19 @@ dialog i {
   border-radius: 4px;
 }
 @media (max-width: 960px) {
+  /* Six tiles in one row, with the icon over a two-word label. */
+  nav button {
+    flex-direction: column;
+    gap: 2px;
+    border-radius: 16px;
+    font-size: 16px;
+    line-height: 1;
+    height: 60px;
+  }
+  nav svg,
+  nav img {
+    width: 24px;
+  }
   .panel {
     padding: 16px;
     gap: 14px;
@@ -659,15 +723,13 @@ dialog i {
     width: 21px;
   }
   nav {
-    gap: 6px;
+    gap: 5px;
     margin: 14px 0 0;
   }
   nav button {
-    flex: 1;
-    gap: 4px;
-    font-size: clamp(13px, 3.6vw, 17px);
-    height: 40px;
-    padding: 0 2px;
+    flex: 1 1 0;
+    font-size: 13px;
+    height: 54px;
   }
   nav svg,
   nav img {
@@ -706,7 +768,7 @@ dialog i {
     width: min(79%, 35svh);
     min-width: 214px;
   }
-  #cells div {
+  #cells > * {
     box-shadow:
       inset 0 2px #efffa673,
       inset 0 -3px #91ce50;
@@ -727,12 +789,23 @@ dialog i {
     padding: 7px;
     gap: 7px;
   }
-  #code button {
+  #code > * {
     max-width: 46px;
     border-radius: 10px;
   }
   #message {
     font-size: 16px;
+  }
+  .look #message {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    min-height: 84px;
+    font-size: 18px;
+    text-align: left;
+  }
+  .look #message::before {
+    width: 52px;
+    height: 52px;
   }
   #arrows {
     gap: 10px;
@@ -807,7 +880,7 @@ dialog i {
   #code {
     height: 56px;
   }
-  #code button {
+  #code > * {
     max-width: 42px;
   }
   .edits {
