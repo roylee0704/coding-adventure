@@ -281,6 +281,55 @@ dialog {
     left 0.32s ease;
   animation: float 2.5s infinite ease-in-out;
 }
+.bonk #pip {
+  animation:
+    float 2.5s infinite ease-in-out,
+    bonk 0.4s ease-out;
+}
+@keyframes bonk {
+  35% {
+    translate: calc(var(--x) * 42%) calc(var(--y) * 42%);
+  }
+  70% {
+    translate: calc(var(--x) * -12%) calc(var(--y) * -12%);
+  }
+}
+.won #pip {
+  animation:
+    hop 0.35s 2 ease-out,
+    float 2.5s 0.7s infinite ease-in-out;
+}
+@keyframes hop {
+  50% {
+    transform: translateY(-32%);
+  }
+}
+.won #cells .star {
+  opacity: 0;
+  z-index: 1;
+  animation: fly 0.65s ease-in;
+}
+@keyframes fly {
+  0% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-190%) scale(0.7) rotate(90deg);
+  }
+}
+.fresh #score {
+  animation: bump 0.5s;
+}
+@keyframes bump {
+  40% {
+    transform: scale(1.6);
+  }
+}
 @keyframes float {
   50% {
     transform: translateY(-6%) rotate(3deg);
@@ -326,10 +375,27 @@ dialog {
   background: #ffffffb3;
   border: 3px dashed #cbc7e7;
 }
+#code .next:disabled {
+  background: white;
+  border-color: #9a69f8;
+  animation: next 0.9s infinite alternate ease-in-out;
+}
+@keyframes next {
+  to {
+    border-color: #d3c0fd;
+  }
+}
 #message {
+  display: grid;
+  place-content: center;
+  height: 1.36em; /* A second line spills into the gap, so the arrows never shift. */
+  line-height: 1.15;
   text-align: center;
   color: #57597e;
   font-size: 18px;
+}
+.bonk #message {
+  color: #bd1034;
 }
 #arrows,
 .edits {
@@ -443,6 +509,14 @@ small {
 #run svg {
   width: 27px;
 }
+.ready #run {
+  animation: ready 0.8s infinite alternate ease-in-out;
+}
+@keyframes ready {
+  to {
+    scale: 1.025;
+  }
+}
 #levels,
 .choices {
   gap: 16px;
@@ -521,6 +595,36 @@ dialog i {
     height: 84px;
     padding: 10px;
     gap: 5px;
+  }
+}
+@media (min-width: 761px) and (max-height: 780px) {
+  .bar {
+    height: 62px;
+  }
+  h1 img {
+    width: 48px;
+  }
+  nav {
+    margin-top: 14px;
+  }
+  nav button {
+    height: 46px;
+  }
+  .quest {
+    margin: 14px auto 10px;
+  }
+  #board {
+    width: min(86%, 436px);
+  }
+  .panel {
+    padding-block: 14px;
+    gap: 10px;
+  }
+  #code {
+    height: 84px;
+  }
+  #levels {
+    margin-top: 20px;
   }
 }
 @media (max-width: 760px) {

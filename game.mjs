@@ -1,4 +1,4 @@
-import { levels, step } from './levels.mjs';
+import { MOVES, levels, trace } from './levels.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const games = [...document.querySelectorAll('nav button')];
@@ -19,12 +19,24 @@ let index,
   running = false;
 let history = [];
 let audio;
-let sound = true;
-let earned = new Set();
-try {
-  earned = new Set(JSON.parse(localStorage.getItem('quest-stars') || '[]'));
-} catch {
-  /* Private browsing may disable storage. */
+let sound = recall('quest-sound') !== false;
+const stars = recall('quest-stars');
+const earned = new Set([...levels.keys()].filter((i) => Array.isArray(stars) && stars.includes(i)));
+
+function recall(name) {
+  try {
+    return JSON.parse(localStorage.getItem(name));
+  } catch {
+    return null; // Storage can be disabled or damaged.
+  }
+}
+
+function remember(name, value) {
+  try {
+    localStorage.setItem(name, JSON.stringify(value));
+  } catch {
+    /* Keep playing in memory. */
+  }
 }
 
 function tone(hz, duration = 0.14) {
@@ -113,6 +125,11 @@ function load(i) {
 }
 
 function render(message) {
+  const full = program.length === puzzle.answer.length;
+  const edited = program !== puzzle.initial;
+  const ready = full && edited && selected === null && !running;
+  document.body.className = ready ? 'ready' : '';
+  $('#pip').src = 'bot.svg';
   move(puzzle.start);
   document.querySelectorAll('.trail,.suggest').forEach((el) => el.classList.remove('trail', 'suggest'));
   $('#code').replaceChildren();
@@ -124,21 +141,22 @@ function render(message) {
       slot.dataset.key = key;
       slot.append(arrow());
       slot.onclick = () => {
-        selected = selected === i ? null : i;
+        const bumped = slot.classList.contains('blocked');
+        selected = selected === i && !bumped ? null : i;
         render();
       };
     } else slot.disabled = true;
     slot.classList.toggle('selected', i === selected);
+    slot.classList.toggle('next', i === program.length && selected === null && !running);
     $('#code').append(slot);
   }
   $('#undo').disabled = !history.length;
-  $('#reset').disabled = program === puzzle.initial;
-  const full = program.length === puzzle.answer.length;
+  $('#reset').disabled = !edited;
   $('#message').textContent =
     message ||
     (selected !== null
       ? 'Pick a new arrow.'
-      : game === 1 && !history.length
+      : game === 1 && !edited
         ? 'Tap the arrow you want to fix.'
         : full
           ? 'Ready? Tap Run!'
@@ -169,47 +187,65 @@ function hint() {
   tone(880);
 }
 
+function lock(on) {
+  running = $('main').inert = $('#help').disabled = $('#awards').disabled = on;
+}
+
 async function run() {
   if (running) return;
-  if (!program) return hint();
-  running = true;
-  $('main').inert = true;
-  $('#help').disabled = $('#awards').disabled = true;
+  if (!program) return render('Tap an arrow first!');
+  const { path, outcome, stop, wrong } = trace(puzzle, program, game === 2 ? 2 : 1);
+  const moves = outcome === 'blocked' ? [...path, { square: null, command: stop }] : path;
+  lock(true);
   selected = null;
   render('Go, Pip, go!');
   let position = puzzle.start;
   await wait(320);
-  for (let i = 0; i < program.length; i++) {
-    const slot = $('#code').children[i];
+  for (const [i, { square, command }] of moves.entries()) {
+    const slot = $('#code').children[command];
+    const badge = slot.querySelector('small');
+    const count = moves[i - 1]?.command === command ? 2 : 1;
     slot.classList.add('playing');
-    for (let count = 0; count < (game === 2 ? 2 : 1); count++) {
-      const next = step(position, program[i], puzzle.rocks);
-      if (next === null) {
-        $('#pip').animate([{ translate: '-7px' }, { translate: '7px' }, { translate: '0' }], {
-          duration: 180,
-          iterations: 2,
-        });
-        tone(180, 0.35);
-        slot.classList.add('blocked');
-        $('#message').textContent = 'Oops! Change the red step.';
-        break;
-      }
+    if (badge) badge.textContent = count;
+    if (square === null) {
+      bonk(slot, stop, wrong);
+      await wait(400);
+    } else {
       $('#cells').children[position].classList.add('trail');
-      position = next;
+      position = square;
       move(position);
-      tone(330 + i * 65 + count * 30);
+      tone(300 + command * 65 + count * 30);
       await wait(490);
     }
-    slot.classList.remove('playing');
-    if (position === puzzle.goal || slot.classList.contains('blocked')) break;
+    if (moves[i + 1]?.command !== command) {
+      slot.classList.remove('playing');
+      if (badge) badge.textContent = '×2';
+    }
   }
-  $('main').inert = false;
-  $('#help').disabled = $('#awards').disabled = false;
-  running = false;
-  if (position === puzzle.goal) win();
-  else if (!$('#code .blocked'))
+  if (outcome === 'goal') return win();
+  lock(false);
+  if (outcome === 'missed') {
+    if (wrong === null) $('#code').children[program.length].classList.add('next');
     $('#message').textContent =
-      program.length < puzzle.answer.length ? 'Add another step!' : 'Try changing an arrow.';
+      wrong === null ? 'Good start! Add another step.' : 'So close! Tap a step to change it.';
+  }
+}
+
+// Shows the bump without a render, so Pip stays where it happened.
+function bonk(slot, stop, wrong) {
+  const [x, y] = MOVES[program[stop]];
+  $('#pip').style.setProperty('--x', x);
+  $('#pip').style.setProperty('--y', y);
+  $('#pip').src = 'bot-oops.svg';
+  document.body.className = 'bonk';
+  tone(180, 0.35);
+  slot.classList.replace('playing', 'blocked');
+  if (wrong === stop) {
+    selected = stop;
+    slot.classList.add('selected');
+  }
+  $('#message').textContent =
+    wrong === stop ? 'Bonk! Pick a new arrow for the red step.' : 'Bonk! An earlier step needs fixing.';
 }
 
 function show(title, details, label, action, art = 'bot') {
@@ -224,28 +260,36 @@ function show(title, details, label, action, art = 'bot') {
   dialog.showModal();
 }
 
+function unearned() {
+  return levels.findIndex((_, i) => !earned.has(i));
+}
+
 function badgeCount(g) {
   return levels.slice(g * 5, g * 5 + 5).filter((_, i) => earned.has(g * 5 + i)).length;
 }
 
-function win() {
+async function win() {
   const fresh = !earned.has(index);
   earned.add(index);
-  try {
-    localStorage.setItem('quest-stars', JSON.stringify([...earned]));
-  } catch {
-    /* Keep playing in memory. */
-  }
+  remember('quest-stars', [...earned]);
   progress();
+  document.body.className = fresh ? 'won fresh' : 'won';
   [523, 659, 784, 1047].forEach((note, i) => setTimeout(() => tone(note, 0.4), i * 105));
   const complete = earned.size === levels.length;
   const badge = fresh && badgeCount(game) === 5;
   const next = levels.findIndex((_, i) => i > index && !earned.has(i));
-  const target = next >= 0 ? next : levels.findIndex((_, i) => !earned.has(i));
+  const target = next >= 0 ? next : unearned();
+  const nextGame = games[Math.floor(target / 5)];
+  await wait(700);
+  lock(false);
   show(
     complete ? 'Coding champion!' : badge ? badges[game] + '!' : 'You did it!',
     badge ? `You earned the ${badges[game]} badge!` : `Pip got the star! ${earned.size} of 15 stars.`,
-    complete ? 'Play again' : 'Next level →',
+    complete
+      ? 'Play again'
+      : nextGame === games[game]
+        ? 'Next level →'
+        : `Next: ${nextGame.textContent.trim()} →`,
     () => load(complete ? (index + 1) % levels.length : target),
     'star',
   );
@@ -291,10 +335,14 @@ $('#reset').onclick = () => {
 $('#run').onclick = run;
 $('#hint').onclick = hint;
 $('#close').onclick = () => dialog.close();
-$('#sound').onclick = () => {
-  sound = !sound;
+function showSound() {
   $('#sound').setAttribute('aria-pressed', sound);
   $('#waves').setAttribute('d', sound ? 'M16 8q4 4 0 8m3-11q7 7 0 14' : 'M17 10l5 5m0-5-5 5');
+}
+$('#sound').onclick = () => {
+  sound = !sound;
+  remember('quest-sound', sound);
+  showSound();
   tone(700);
 };
 $('#help').onclick = () =>
@@ -334,5 +382,9 @@ document.onkeydown = (e) => {
     add(key);
   }
   if (e.key === 'Backspace') $('#undo').click();
+  // A focused button handles Enter itself.
+  if (e.key === 'Enter' && !e.repeat && !e.target.closest('button')) run();
 };
-load(0);
+image('bot-oops'); // Preload, so the first bump shows it at once.
+showSound();
+load(Math.max(unearned(), 0));
