@@ -1,6 +1,6 @@
 const COLUMNS = 5;
 const ROWS = 4;
-const MOVES = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
+export const MOVES = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
 
 // Returns null for a rock or the board edge. Square 0 is valid, so compare with null.
 export function step(position, direction, rocks) {
@@ -10,6 +10,25 @@ export function step(position, direction, rocks) {
   if (column < 0 || column >= COLUMNS || row < 0 || row >= ROWS) return null;
   const next = row * COLUMNS + column;
   return rocks.includes(next) ? null : next;
+}
+
+// Follows a program from the start. `stop` is the command that bumped, and `wrong` is the first one
+// that differs from the answer. Both can be null, and a bump can come after the real mistake.
+export function trace({ start, goal, rocks, answer }, program, repeat) {
+  const path = [];
+  const mistake = [...program].findIndex((key, i) => key !== answer[i]);
+  const wrong = mistake < 0 ? null : mistake;
+  let square = start;
+  for (let command = 0; command < program.length; command++) {
+    for (let i = 0; i < repeat; i++) {
+      const next = step(square, program[command], rocks);
+      if (next === null) return { path, outcome: 'blocked', stop: command, wrong };
+      square = next;
+      path.push({ square, command });
+    }
+    if (square === goal) return { path, outcome: 'goal', stop: null, wrong };
+  }
+  return { path, outcome: 'missed', stop: null, wrong };
 }
 
 export const levels = [
