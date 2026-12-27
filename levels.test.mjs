@@ -4,13 +4,13 @@ import { LEVELS_PER_GAME, gameOf, games, levels, step, trace } from './levels.mj
 
 const DIRECTIONS = ['U', 'D', 'L', 'R'];
 
-function shortestPrograms(level, { commands, repeat }) {
+function shortestPrograms(level, game) {
   let programs = [''];
   for (let length = 1; length <= 7; length++) {
     programs = programs
-      .flatMap((program) => [...commands].map((command) => program + command))
-      .filter((program) => trace(level, program, repeat).outcome !== 'blocked');
-    const winners = programs.filter((program) => trace(level, program, repeat).outcome === 'goal');
+      .flatMap((program) => [...game.commands].map((command) => program + command))
+      .filter((program) => trace(level, program, game).outcome !== 'blocked');
+    const winners = programs.filter((program) => trace(level, program, game).outcome === 'goal');
     if (winners.length > 0) return winners;
   }
   return [];
@@ -49,54 +49,54 @@ test('step returns null at every edge and at rocks', () => {
 });
 
 test('trace tags each square with its command and finds the goal', () => {
-  assert.deepEqual(trace(levels[0], 'RRR', 1), {
+  assert.deepEqual(trace(levels[0], 'RRR'), {
     path: [{ square: 11, command: 0 }, { square: 12, command: 1 }, { square: 13, command: 2 }],
     outcome: 'goal', stop: null, wrong: null, bump: null,
   });
-  assert.deepEqual(trace(levels[10], 'RU', 2).path, [
+  assert.deepEqual(trace(levels[10], 'RU', { repeat: 2 }).path, [
     { square: 11, command: 0 }, { square: 12, command: 0 },
     { square: 7, command: 1 }, { square: 2, command: 1 },
   ]);
 });
 
 test('trace finds the mistake even when the bump comes later', () => {
-  assert.deepEqual(trace(levels[8], 'RLLDL', 1), {
+  assert.deepEqual(trace(levels[8], 'RLLDL'), {
     path: [{ square: 14, command: 0 }, { square: 13, command: 1 }],
     outcome: 'blocked', stop: 2, wrong: 0, bump: { direction: 'L', locked: false },
   });
-  const { outcome, stop, wrong } = trace(levels[0], 'RD', 1);
+  const { outcome, stop, wrong } = trace(levels[0], 'RD');
   assert.deepEqual({ outcome, stop, wrong }, { outcome: 'blocked', stop: 1, wrong: 1 });
 });
 
 test('trace tells a good start from a wrong turn', () => {
   for (const [program, wrong] of [['', null], ['RR', null], ['RL', 1]]) {
-    const result = trace(levels[0], program, 1);
+    const result = trace(levels[0], program);
     assert.deepEqual([result.outcome, result.stop, result.wrong], ['missed', null, wrong]);
   }
 });
 
 test('trace checks the goal only after both repeats', () => {
   const level = { start: 0, goal: 1, rocks: [], answer: 'R' };
-  assert.equal(trace(level, 'R', 2).outcome, 'missed');
-  assert.equal(trace({ ...level, rocks: [2] }, 'R', 2).outcome, 'blocked');
+  assert.equal(trace(level, 'R', { repeat: 2 }).outcome, 'missed');
+  assert.equal(trace({ ...level, rocks: [2] }, 'R', { repeat: 2 }).outcome, 'blocked');
 });
 
 test('a gate blocks until Pip has been to the key', () => {
   const level = { start: 1, goal: 3, key: 0, gate: 2, rocks: [], answer: 'LRRR' };
-  const locked = trace(level, 'R', 1);
+  const locked = trace(level, 'R');
   assert.deepEqual([locked.outcome, locked.bump], ['blocked', { direction: 'R', locked: true }]);
-  assert.equal(trace(level, 'LRRR', 1).outcome, 'goal');
-  assert.deepEqual(trace(level, 'LL', 1).bump, { direction: 'L', locked: false }, 'an edge is not a gate');
+  assert.equal(trace(level, 'LRRR').outcome, 'goal');
+  assert.deepEqual(trace(level, 'LL').bump, { direction: 'L', locked: false }, 'an edge is not a gate');
 });
 
 test('a magic block runs its whole move list as one command', () => {
   const level = { start: 5, goal: 7, magic: 'URRD', rocks: [6], answer: 'M' };
-  assert.deepEqual(trace(level, 'M', 1).path, [
+  assert.deepEqual(trace(level, 'M').path, [
     { square: 0, command: 0 }, { square: 1, command: 0 },
     { square: 2, command: 0 }, { square: 7, command: 0 },
   ]);
-  assert.equal(trace({ ...level, goal: 2 }, 'M', 1).outcome, 'missed', 'the goal waits for the whole block');
-  assert.deepEqual(trace({ ...level, rocks: [2] }, 'M', 1), {
+  assert.equal(trace({ ...level, goal: 2 }, 'M').outcome, 'missed', 'the goal waits for the whole block');
+  assert.deepEqual(trace({ ...level, rocks: [2] }, 'M'), {
     path: [{ square: 0, command: 0 }, { square: 1, command: 0 }],
     outcome: 'blocked', stop: 0, wrong: null, bump: { direction: 'R', locked: false },
   });
@@ -108,15 +108,17 @@ test('every game has its five levels', () => {
 
 test('levels that players already have stars for never move', () => {
   assert.equal(
-    levels.slice(0, 15).map(({ start, answer }) => start + answer).join(' '),
-    '10RRR 15RRUU 0RDDRR 4LDLDL 15UURRDD 5RRDR 19LULL 1DDRRR 13ULLDL 16UURRUR 10RU 9LD 8DLU 10RRU 10RURD',
+    levels.slice(0, 30).map(({ start, answer }) => start + answer).join(' '),
+    '10RRR 15RRUU 0RDDRR 4LDLDL 15UURRDD 5RRDR 19LULL 1DDRRR 13ULLDL 16UURRUR ' +
+      '10RU 9LD 8DLU 10RRU 10RURD 11RRU 4DLLD 15URRUR 2DDRRL 6RRDLLU ' +
+      '15RRRU 4LLLDD 13DUURU 7DDLLUU 19ULLDUUL 12MU 16MMM 15UMM 14MDM 5MDMU',
   );
 });
 
 levels.forEach((level, index) => {
   const { start, goal, rocks, key, gate, answer, initial } = level;
   const game = games[gameOf(index)];
-  const { name, repeat } = game;
+  const { name } = game;
   if (game.look) return;
 
   test(`level ${index + 1} (${name}) is a fair puzzle`, () => {
@@ -125,7 +127,7 @@ levels.forEach((level, index) => {
     assert.ok(squares.every((square) => Number.isInteger(square) && square >= 0 && square < 20));
 
     assert.deepEqual(shortestPrograms(level, game), [answer], 'answer is not the only shortest one');
-    const { path } = trace(level, answer, repeat);
+    const { path } = trace(level, answer, game);
     assert.equal(path.findIndex(({ square }) => square === goal), path.length - 1);
 
     if (name === 'Star Trail') assert.ok(answer.length >= 3 && answer.length <= 6);
@@ -139,7 +141,7 @@ levels.forEach((level, index) => {
     if (name === 'Magic Move') {
       assert.match(level.magic, /^[LUDR]{2,4}$/);
       assert.ok(answer.includes('M'));
-      const [plain] = shortestPrograms(level, { commands: 'LUDR', repeat });
+      const [plain] = shortestPrograms(level, { ...game, commands: 'LUDR' });
       assert.ok(!plain || plain.length > answer.length, 'arrows alone must not fit the slots');
     }
 
@@ -147,11 +149,11 @@ levels.forEach((level, index) => {
       assert.equal(initial, '');
       return;
     }
-    const broken = trace(level, initial, repeat).path;
+    const broken = trace(level, initial, game).path;
     assert.ok(!broken.some(({ square }) => square === goal), 'broken program already reaches the goal');
     const repairs = [...initial].flatMap((_, i) =>
       DIRECTIONS.map((direction) => initial.slice(0, i) + direction + initial.slice(i + 1)),
-    ).filter((program) => trace(level, program, repeat).outcome === 'goal');
+    ).filter((program) => trace(level, program, game).outcome === 'goal');
     assert.deepEqual(repairs, [answer], 'exactly one replacement must fix the program');
   });
 });
@@ -169,14 +171,14 @@ test('Look Ahead shows a whole program that never bumps, and hides where it ends
     assert.equal(goal, undefined, 'a star would give the end away');
     assert.equal(initial, answer);
     assert.match(answer, /(.)(?!\1)[LUDR]/, 'the path needs a turn');
-    const { path, outcome } = trace(level, initial, 1);
+    const { path, outcome } = trace(level, initial);
     assert.equal(outcome, 'missed');
     assert.equal(path.length, answer.length);
     assert.ok(![start, ...path.map(({ square }) => square)].some((square) => rocks.includes(square)));
   }
   assert.deepEqual(reading.map(({ answer }) => answer.length), [3, 4, 5, 5, 6]);
   const crossed = reading.map((level) => {
-    const squares = [level.start, ...trace(level, level.answer, 1).path.map(({ square }) => square)];
+    const squares = [level.start, ...trace(level, level.answer).path.map(({ square }) => square)];
     return new Set(squares).size < squares.length;
   });
   assert.deepEqual(crossed, [false, false, false, true, true], 'only the last two double back');

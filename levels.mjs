@@ -13,16 +13,17 @@ export function step(position, direction, rocks) {
 }
 
 // Follows a program from the start. `stop` is the command that bumped, and `wrong` is the first one
-// that differs from the answer. Both can be null, and a bump can come after the real mistake.
+// to run that differs from the answer. Both can be null, and a bump can come after the real mistake.
 // `bump` is the move that failed. A level's `gate` is a wall until Pip has stood on its `key`.
 // The command M runs the level's `magic` moves.
-export function trace({ start, goal, rocks, key, gate, magic, answer }, program, repeat) {
+export function trace(level, program, { repeat = 1 } = {}) {
+  const { start, goal, rocks, key, gate, magic, answer } = level;
   const path = [];
-  const mistake = [...program].findIndex((key, i) => key !== answer[i]);
-  const wrong = mistake < 0 ? null : mistake;
   let square = start;
   let walls = [...rocks, gate];
+  let wrong = null;
   for (let command = 0; command < program.length; command++) {
+    if (program[command] !== answer[command]) wrong ??= command;
     const moves = program[command] === 'M' ? magic : program[command].repeat(repeat);
     for (const direction of moves) {
       const next = step(square, direction, walls);
@@ -53,7 +54,6 @@ export const games = [
       'Tap Run to watch Pip go!',
     ],
     commands: 'LUDR',
-    repeat: 1,
   },
   {
     name: 'Bug Fix',
@@ -65,7 +65,6 @@ export const games = [
       'Tap Run to test your fix!',
     ],
     commands: 'LUDR',
-    repeat: 1,
   },
   {
     name: 'Loop Land',
@@ -89,7 +88,6 @@ export const games = [
       'Tap Run to see if you are right!',
     ],
     commands: '',
-    repeat: 1,
     look: true, // The program is fixed, and the player picks the square where it ends.
   },
   {
@@ -102,7 +100,6 @@ export const games = [
       'Then use the gate to reach the star!',
     ],
     commands: 'LUDR',
-    repeat: 1,
   },
   {
     name: 'Magic Move',
@@ -114,7 +111,6 @@ export const games = [
       'Reach the star in fewer steps!',
     ],
     commands: 'LUDRM',
-    repeat: 1,
   },
 ];
 export const gameOf = (level) => Math.floor(level / LEVELS_PER_GAME);

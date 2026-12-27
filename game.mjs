@@ -224,7 +224,7 @@ function renderGuess() {
   if (guess !== null) move($('#flag'), guess);
   $('#flag').classList.toggle('held', guess === puzzle.start);
   if (running) return;
-  const { path } = trace(puzzle, program, game.repeat);
+  const { path } = trace(puzzle, program, game);
   for (const { square } of path.slice(0, footprints)) cells[square].classList.add('trail');
   if (footprints) cells[path[footprints - 1].square].classList.add('suggest');
 }
@@ -273,7 +273,7 @@ async function run() {
   if (running) return;
   if (game.look && guess === null) return render('Tap a square first!');
   if (!program) return render(puzzle.magic ? 'Tap a block first!' : 'Tap an arrow first!');
-  const { path, outcome, stop, wrong, bump } = trace(puzzle, program, game.repeat);
+  const { path, outcome, stop, wrong, bump } = trace(puzzle, program, game);
   const moves = outcome === 'blocked' ? [...path, { square: null, command: stop }] : path;
   lock(true);
   selected = null;
