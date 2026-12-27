@@ -14,21 +14,28 @@ export function step(position, direction, rocks) {
 
 // Follows a program from the start. `stop` is the command that bumped, and `wrong` is the first one
 // that differs from the answer. Both can be null, and a bump can come after the real mistake.
-export function trace({ start, goal, rocks, answer }, program, repeat) {
+// `bump` is the move that failed. A level's `gate` is a wall until Pip has stood on its `key`.
+export function trace({ start, goal, rocks, key, gate, answer }, program, repeat) {
   const path = [];
   const mistake = [...program].findIndex((key, i) => key !== answer[i]);
   const wrong = mistake < 0 ? null : mistake;
   let square = start;
+  let walls = [...rocks, gate];
   for (let command = 0; command < program.length; command++) {
     for (let i = 0; i < repeat; i++) {
-      const next = step(square, program[command], rocks);
-      if (next === null) return { path, outcome: 'blocked', stop: command, wrong };
+      const direction = program[command];
+      const next = step(square, direction, walls);
+      if (next === null) {
+        const locked = step(square, direction, rocks) === gate;
+        return { path, outcome: 'blocked', stop: command, wrong, bump: { direction, locked } };
+      }
       square = next;
+      if (square === key) walls = rocks;
       path.push({ square, command });
     }
-    if (square === goal) return { path, outcome: 'goal', stop: null, wrong };
+    if (square === goal) return { path, outcome: 'goal', stop: null, wrong, bump: null };
   }
-  return { path, outcome: 'missed', stop: null, wrong };
+  return { path, outcome: 'missed', stop: null, wrong, bump: null };
 }
 
 // Each game owns the next LEVELS_PER_GAME levels, in this order. Saved stars are level indexes, so
@@ -64,6 +71,13 @@ export const games = [
     repeat: 1,
     look: true, // The program is fixed, and the player picks the square where it ends.
   },
+  {
+    name: 'Key Quest',
+    badge: 'Key Keeper',
+    mission: 'Get the key to open the gate!',
+    commands: 'LUDR',
+    repeat: 1,
+  },
 ];
 export const gameOf = (level) => Math.floor(level / LEVELS_PER_GAME);
 
@@ -95,4 +109,11 @@ export const levels = [
   { start: 15, rocks: [2, 5, 9, 13, 17], answer: 'URRUR', initial: 'URRUR' },
   { start: 2, rocks: [0, 4, 8, 11, 16], answer: 'DDRRL', initial: 'DDRRL' },
   { start: 6, rocks: [1, 4, 10, 15, 18], answer: 'RRDLLU', initial: 'RRDLLU' },
+
+  // 20-24, conditions: the only way to the star is through the gate, and the key opens it.
+  { start: 15, goal: 13, key: 16, gate: 17, rocks: [0, 2, 5, 7, 9, 12], answer: 'RRRU', initial: '' },
+  { start: 4, goal: 11, key: 2, gate: 6, rocks: [7, 10, 12, 13, 18], answer: 'LLLDD', initial: '' },
+  { start: 13, goal: 4, key: 18, gate: 9, rocks: [0, 3, 6, 14, 17], answer: 'DUURU', initial: '' },
+  { start: 7, goal: 5, key: 17, gate: 10, rocks: [1, 3, 6, 8, 11, 19], answer: 'DDLLUU', initial: '' },
+  { start: 19, goal: 6, key: 17, gate: 7, rocks: [1, 10, 11, 16, 18], answer: 'ULLDUUL', initial: '' },
 ];

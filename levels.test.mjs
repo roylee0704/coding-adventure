@@ -6,7 +6,7 @@ const DIRECTIONS = ['U', 'D', 'L', 'R'];
 
 function shortestPrograms(level, repeat) {
   let programs = [''];
-  for (let length = 1; length <= 6; length++) {
+  for (let length = 1; length <= 7; length++) {
     programs = programs
       .flatMap((program) => DIRECTIONS.map((direction) => program + direction))
       .filter((program) => trace(level, program, repeat).outcome !== 'blocked');
@@ -14,6 +14,22 @@ function shortestPrograms(level, repeat) {
     if (winners.length > 0) return winners;
   }
   return [];
+}
+
+// Every square Pip can stand on, however long the program.
+function reachable({ start, key, gate, rocks }) {
+  const explore = (walls) => {
+    const squares = new Set([start]);
+    for (const square of squares) {
+      for (const direction of DIRECTIONS) {
+        const next = step(square, direction, walls);
+        if (next !== null) squares.add(next);
+      }
+    }
+    return squares;
+  };
+  const locked = explore([...rocks, gate]);
+  return locked.has(key) ? explore(rocks) : locked;
 }
 
 test('step moves one square in each direction', () => {
@@ -35,7 +51,7 @@ test('step returns null at every edge and at rocks', () => {
 test('trace tags each square with its command and finds the goal', () => {
   assert.deepEqual(trace(levels[0], 'RRR', 1), {
     path: [{ square: 11, command: 0 }, { square: 12, command: 1 }, { square: 13, command: 2 }],
-    outcome: 'goal', stop: null, wrong: null,
+    outcome: 'goal', stop: null, wrong: null, bump: null,
   });
   assert.deepEqual(trace(levels[10], 'RU', 2).path, [
     { square: 11, command: 0 }, { square: 12, command: 0 },
@@ -46,7 +62,7 @@ test('trace tags each square with its command and finds the goal', () => {
 test('trace finds the mistake even when the bump comes later', () => {
   assert.deepEqual(trace(levels[8], 'RLLDL', 1), {
     path: [{ square: 14, command: 0 }, { square: 13, command: 1 }],
-    outcome: 'blocked', stop: 2, wrong: 0,
+    outcome: 'blocked', stop: 2, wrong: 0, bump: { direction: 'L', locked: false },
   });
   const { outcome, stop, wrong } = trace(levels[0], 'RD', 1);
   assert.deepEqual({ outcome, stop, wrong }, { outcome: 'blocked', stop: 1, wrong: 1 });
@@ -65,6 +81,14 @@ test('trace checks the goal only after both repeats', () => {
   assert.equal(trace({ ...level, rocks: [2] }, 'R', 2).outcome, 'blocked');
 });
 
+test('a gate blocks until Pip has been to the key', () => {
+  const level = { start: 1, goal: 3, key: 0, gate: 2, rocks: [], answer: 'LRRR' };
+  const locked = trace(level, 'R', 1);
+  assert.deepEqual([locked.outcome, locked.bump], ['blocked', { direction: 'R', locked: true }]);
+  assert.equal(trace(level, 'LRRR', 1).outcome, 'goal');
+  assert.deepEqual(trace(level, 'LL', 1).bump, { direction: 'L', locked: false }, 'an edge is not a gate');
+});
+
 test('every game has its five levels', () => {
   assert.equal(levels.length, games.length * LEVELS_PER_GAME);
 });
@@ -77,12 +101,12 @@ test('levels that players already have stars for never move', () => {
 });
 
 levels.forEach((level, index) => {
-  const { start, goal, rocks, answer, initial } = level;
+  const { start, goal, rocks, key, gate, answer, initial } = level;
   const { name, repeat, look } = games[gameOf(index)];
   if (look) return;
 
   test(`level ${index + 1} (${name}) is a fair puzzle`, () => {
-    const squares = [start, goal, ...rocks];
+    const squares = [start, goal, ...rocks, ...(name === 'Key Quest' ? [key, gate] : [])];
     assert.equal(new Set(squares).size, squares.length, 'start, goal and rocks overlap');
     assert.ok(squares.every((square) => Number.isInteger(square) && square >= 0 && square < 20));
 
@@ -91,6 +115,12 @@ levels.forEach((level, index) => {
     assert.equal(path.findIndex(({ square }) => square === goal), answer.length * repeat - 1);
 
     if (name === 'Star Trail') assert.ok(answer.length >= 3 && answer.length <= 6);
+
+    if (name === 'Key Quest') {
+      assert.ok(answer.length <= 7);
+      assert.ok(!reachable({ ...level, key: undefined }).has(goal), 'the star must need the key');
+      assert.ok(reachable(level).has(goal));
+    }
 
     if (name !== 'Bug Fix') {
       assert.equal(initial, '');

@@ -66,10 +66,16 @@ function arrow() {
   return icon;
 }
 
-function star() {
-  const img = image('star', 'Star');
-  img.className = 'star';
+function item(name, alt) {
+  const img = image(name, alt);
+  img.className = name;
   return img;
+}
+
+function openGate(open) {
+  $('#cells .key').classList.toggle('taken', open);
+  $('#cells .gate').src = open ? 'gate-open.svg' : 'gate.svg';
+  $('#cells .gate').alt = open ? 'Open gate' : 'Locked gate';
 }
 
 function move(piece, position) {
@@ -119,7 +125,9 @@ function load(i) {
     const cell = document.createElement(game.look ? 'button' : 'div');
     const rock = puzzle.rocks.includes(p);
     if (rock) cell.append(image('rock', 'Rock'));
-    if (puzzle.goal === p) cell.append(star());
+    if (puzzle.goal === p) cell.append(item('star', 'Star'));
+    if (puzzle.key === p) cell.append(item('key', 'Key'));
+    if (puzzle.gate === p) cell.append(item('gate', 'Locked gate'));
     if (game.look) {
       const extra = rock ? ', rock' : p === puzzle.start ? ', Pip starts here' : '';
       cell.setAttribute('aria-label', `Row ${Math.floor(p / 5) + 1}, column ${(p % 5) + 1}${extra}`);
@@ -153,6 +161,7 @@ function render(message) {
   move($('#pip'), puzzle.start);
   document.querySelectorAll('.trail,.suggest').forEach((el) => el.classList.remove('trail', 'suggest'));
   if (game.look) renderGuess();
+  if (puzzle.key !== undefined) openGate(false);
   $('#flag').hidden = guess === null;
   $('#code').replaceChildren();
   for (let i = 0; i < puzzle.answer.length; i++) {
@@ -244,7 +253,7 @@ async function run() {
   if (running) return;
   if (game.look && guess === null) return render('Tap a square first!');
   if (!program) return render('Tap an arrow first!');
-  const { path, outcome, stop, wrong } = trace(puzzle, program, game.repeat);
+  const { path, outcome, stop, wrong, bump } = trace(puzzle, program, game.repeat);
   const moves = outcome === 'blocked' ? [...path, { square: null, command: stop }] : path;
   lock(true);
   selected = null;
@@ -258,7 +267,7 @@ async function run() {
     slot.classList.add('playing');
     if (badge) badge.textContent = count;
     if (square === null) {
-      bonk(slot, stop, wrong);
+      bonk(slot, stop, wrong, bump);
       await wait(400);
     } else {
       $('#cells').children[position].classList.add('trail');
@@ -266,6 +275,11 @@ async function run() {
       move($('#pip'), position);
       tone(300 + command * 65 + count * 30);
       await wait(490);
+      if (square === puzzle.key && !$('#cells .taken')) {
+        openGate(true);
+        [784, 988, 1319].forEach((note, n) => setTimeout(() => tone(note, 0.3), n * 90));
+        await wait(500);
+      }
     }
     if (moves[i + 1]?.command !== command) {
       slot.classList.remove('playing');
@@ -274,7 +288,7 @@ async function run() {
   }
   if (game.look && position === guess) {
     $('#flag').hidden = true;
-    $('#cells').children[position].append(star());
+    $('#cells').children[position].append(item('star', 'Star'));
     return win();
   }
   if (outcome === 'goal') return win();
@@ -291,8 +305,8 @@ async function run() {
 }
 
 // Shows the bump without a render, so Pip stays where it happened.
-function bonk(slot, stop, wrong) {
-  const [x, y] = MOVES[program[stop]];
+function bonk(slot, stop, wrong, { direction, locked }) {
+  const [x, y] = MOVES[direction];
   $('#pip').style.setProperty('--x', x);
   $('#pip').style.setProperty('--y', y);
   $('#pip').src = 'bot-oops.svg';
@@ -303,8 +317,11 @@ function bonk(slot, stop, wrong) {
     selected = stop;
     slot.classList.add('selected');
   }
-  $('#message').textContent =
-    wrong === stop ? 'Bonk! Pick a new arrow for the red step.' : 'Bonk! An earlier step needs fixing.';
+  $('#message').textContent = locked
+    ? 'The gate is locked! Get the key first.'
+    : wrong === stop
+      ? 'Bonk! Pick a new arrow for the red step.'
+      : 'Bonk! An earlier step needs fixing.';
 }
 
 function show(title, details, label, action, art = 'bot') {
@@ -449,7 +466,7 @@ document.onkeydown = (e) => {
   // A focused button handles Enter itself.
   if (e.key === 'Enter' && !e.repeat && !e.target.closest('button')) run();
 };
-image('bot-oops'); // Preload, so the first bump shows it at once.
+['bot-oops', 'gate-open'].forEach((name) => image(name)); // Preload, so they show at once.
 $('#total').textContent = levels.length;
 showSound();
 load(Math.max(unearned(), 0));

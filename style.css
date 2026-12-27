@@ -275,6 +275,27 @@ dialog {
   filter: drop-shadow(0 0 8px #fff6a5);
   animation: float 1.6s infinite ease-in-out;
 }
+#cells .gate {
+  width: 98%;
+}
+#cells .taken {
+  opacity: 0;
+  z-index: 1;
+  animation: take 0.7s ease-out;
+}
+@keyframes take {
+  0% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-85%) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-100%) scale(0.8);
+  }
+}
 #cells .trail:before {
   content: '';
   height: 22%;
@@ -730,6 +751,7 @@ dialog i {
     flex: 1 1 0;
     font-size: 13px;
     height: 54px;
+    word-spacing: 100vw; /* Every label breaks into two lines. */
   }
   nav svg,
   nav img {
@@ -786,8 +808,8 @@ dialog i {
   }
   #code {
     height: 63px;
-    padding: 7px;
-    gap: 7px;
+    padding: 7px 5px;
+    gap: 5px;
   }
   #code > * {
     max-width: 46px;
