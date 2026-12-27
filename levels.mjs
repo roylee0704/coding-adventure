@@ -31,6 +31,34 @@ export function trace({ start, goal, rocks, answer }, program, repeat) {
   return { path, outcome: 'missed', stop: null, wrong };
 }
 
+// Each game owns the next LEVELS_PER_GAME levels, in this order. Saved stars are level indexes, so
+// add new games at the end.
+export const LEVELS_PER_GAME = 5;
+export const games = [
+  {
+    name: 'Star Trail',
+    badge: 'Trail Scout',
+    mission: 'Help Pip reach the star!',
+    commands: 'LUDR',
+    repeat: 1,
+  },
+  {
+    name: 'Bug Fix',
+    badge: 'Bug Detective',
+    mission: 'Fix one arrow to reach the star!',
+    commands: 'LUDR',
+    repeat: 1,
+  },
+  {
+    name: 'Loop Land',
+    badge: 'Loop Wizard',
+    mission: 'Each arrow moves Pip twice!',
+    commands: 'LUDR',
+    repeat: 2,
+  },
+];
+export const gameOf = (level) => Math.floor(level / LEVELS_PER_GAME);
+
 export const levels = [
   // 0-4, sequence: build the whole path.
   { start: 10, goal: 13, rocks: [2, 4, 6, 9, 16, 18], answer: 'RRR', initial: '' },

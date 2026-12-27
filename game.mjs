@@ -1,14 +1,8 @@
-import { MOVES, levels, trace } from './levels.mjs';
+import { LEVELS_PER_GAME, MOVES, gameOf, games, levels, trace } from './levels.mjs';
 
 const $ = (selector) => document.querySelector(selector);
-const games = [...document.querySelectorAll('nav button')];
+const tabs = [...document.querySelectorAll('nav button')];
 const directions = { L: 'Left', U: 'Up', D: 'Down', R: 'Right' };
-const missions = [
-  'Help Pip reach the star!',
-  'Fix one arrow to reach the star!',
-  'Each arrow moves Pip twice!',
-];
-const badges = ['Trail Scout', 'Bug Detective', 'Loop Wizard'];
 const dialog = $('dialog');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let index,
@@ -62,9 +56,9 @@ function image(name, alt = '') {
 
 function arrow() {
   const icon = $('#arrow').content.cloneNode(true);
-  if (game === 2) {
+  if (game.repeat > 1) {
     const repeat = document.createElement('small');
-    repeat.textContent = '×2';
+    repeat.textContent = `×${game.repeat}`;
     icon.append(repeat);
   }
   return icon;
@@ -78,29 +72,37 @@ function move(position) {
 function progress() {
   $('#score').textContent = earned.size;
   $('#levels').replaceChildren();
-  for (let i = game * 5; i < game * 5 + 5; i++) {
+  for (const i of levelsOf(gameOf(index))) {
     const button = document.createElement('button');
-    button.setAttribute('aria-label', `Level ${(i % 5) + 1}${earned.has(i) ? ', done' : ''}`);
+    button.setAttribute('aria-label', `Level ${number(i)}${earned.has(i) ? ', done' : ''}`);
     button.setAttribute('aria-current', i === index);
     if (earned.has(i)) button.append(image('star', 'Done'));
-    else button.textContent = (i % 5) + 1;
+    else button.textContent = number(i);
     button.onclick = () => load(i);
     $('#levels').append(button);
   }
 }
 
+function levelsOf(g) {
+  return [...levels.keys()].filter((i) => gameOf(i) === g);
+}
+
+function number(i) {
+  return (i % LEVELS_PER_GAME) + 1;
+}
+
 function load(i) {
   if (running) return;
   index = i;
-  game = Math.floor(i / 5);
+  game = games[gameOf(i)];
   puzzle = levels[i];
   program = puzzle.initial;
   selected = null;
   history = [];
-  games.forEach((button, j) => button.setAttribute('aria-pressed', j === game));
-  $('#mission').textContent = missions[game];
-  $('#level').textContent = `Level ${(i % 5) + 1}`;
-  $('#reset').lastChild.textContent = game === 1 ? 'Reset' : 'Clear';
+  tabs.forEach((tab, g) => tab.setAttribute('aria-pressed', g === gameOf(i)));
+  $('#mission').textContent = game.mission;
+  $('#level').textContent = `Level ${number(i)}`;
+  $('#reset').lastChild.textContent = puzzle.initial ? 'Reset' : 'Clear';
   $('#cells').replaceChildren();
   for (let p = 0; p < 20; p++) {
     const cell = document.createElement('div');
@@ -113,10 +115,10 @@ function load(i) {
     $('#cells').append(cell);
   }
   $('#arrows').replaceChildren();
-  for (const [key, name] of Object.entries(directions)) {
+  for (const key of game.commands) {
     const button = document.createElement('button');
     button.dataset.key = key;
-    button.setAttribute('aria-label', name);
+    button.setAttribute('aria-label', directions[key]);
     button.append(arrow());
     $('#arrows').append(button);
   }
@@ -156,7 +158,7 @@ function render(message) {
     message ||
     (selected !== null
       ? 'Pick a new arrow.'
-      : game === 1 && !edited
+      : puzzle.initial && !edited
         ? 'Tap the arrow you want to fix.'
         : full
           ? 'Ready? Tap Run!'
@@ -194,7 +196,7 @@ function lock(on) {
 async function run() {
   if (running) return;
   if (!program) return render('Tap an arrow first!');
-  const { path, outcome, stop, wrong } = trace(puzzle, program, game === 2 ? 2 : 1);
+  const { path, outcome, stop, wrong } = trace(puzzle, program, game.repeat);
   const moves = outcome === 'blocked' ? [...path, { square: null, command: stop }] : path;
   lock(true);
   selected = null;
@@ -219,7 +221,7 @@ async function run() {
     }
     if (moves[i + 1]?.command !== command) {
       slot.classList.remove('playing');
-      if (badge) badge.textContent = '×2';
+      if (badge) badge.textContent = `×${game.repeat}`;
     }
   }
   if (outcome === 'goal') return win();
@@ -265,7 +267,7 @@ function unearned() {
 }
 
 function badgeCount(g) {
-  return levels.slice(g * 5, g * 5 + 5).filter((_, i) => earned.has(g * 5 + i)).length;
+  return levelsOf(g).filter((i) => earned.has(i)).length;
 }
 
 async function win() {
@@ -276,20 +278,22 @@ async function win() {
   document.body.className = fresh ? 'won fresh' : 'won';
   [523, 659, 784, 1047].forEach((note, i) => setTimeout(() => tone(note, 0.4), i * 105));
   const complete = earned.size === levels.length;
-  const badge = fresh && badgeCount(game) === 5;
+  const badge = fresh && badgeCount(gameOf(index)) === LEVELS_PER_GAME;
   const next = levels.findIndex((_, i) => i > index && !earned.has(i));
   const target = next >= 0 ? next : unearned();
-  const nextGame = games[Math.floor(target / 5)];
+  const nextGame = games[gameOf(target)];
   await wait(700);
   lock(false);
   show(
-    complete ? 'Coding champion!' : badge ? badges[game] + '!' : 'You did it!',
-    badge ? `You earned the ${badges[game]} badge!` : `Pip got the star! ${earned.size} of 15 stars.`,
+    complete ? 'Coding champion!' : badge ? game.badge + '!' : 'You did it!',
+    badge
+      ? `You earned the ${game.badge} badge!`
+      : `Pip got the star! ${earned.size} of ${levels.length} stars.`,
     complete
       ? 'Play again'
-      : nextGame === games[game]
+      : nextGame === game
         ? 'Next level →'
-        : `Next: ${nextGame.textContent.trim()} →`,
+        : `Next: ${nextGame.name} →`,
     () => load(complete ? (index + 1) % levels.length : target),
     'star',
   );
@@ -310,13 +314,13 @@ async function win() {
   }
 }
 
-games.forEach(
-  (button, g) =>
-    (button.onclick = () => {
-      const first = levels.findIndex((_, i) => Math.floor(i / 5) === g && !earned.has(i));
-      load(first < 0 ? g * 5 : first);
-    }),
-);
+tabs.forEach((tab, g) => {
+  tab.append(games[g].name);
+  tab.onclick = () => {
+    const mine = levelsOf(g);
+    load(mine.find((i) => !earned.has(i)) ?? mine[0]);
+  };
+});
 $('#arrows').onclick = (e) => {
   const button = e.target.closest('button');
   if (button) add(button.dataset.key);
@@ -354,8 +358,11 @@ $('#help').onclick = () =>
 $('#awards').onclick = () =>
   show(
     'My badges',
-    badges
-      .map((name, g) => `${badgeCount(g) === 5 ? '🏅' : '☆'} ${name} · ${badgeCount(g)}/5`)
+    games
+      .map(({ badge }, g) => {
+        const count = badgeCount(g);
+        return `${count === LEVELS_PER_GAME ? '🏅' : '☆'} ${badge} · ${count}/${LEVELS_PER_GAME}`;
+      })
       .join('\n'),
     'Keep playing',
     null,
@@ -370,7 +377,7 @@ $('#level').onclick = () => {
     (button, i) =>
       (button.onclick = () => {
         dialog.close();
-        load(game * 5 + i);
+        load(levelsOf(gameOf(index))[i]);
       }),
   );
 };
@@ -386,5 +393,6 @@ document.onkeydown = (e) => {
   if (e.key === 'Enter' && !e.repeat && !e.target.closest('button')) run();
 };
 image('bot-oops'); // Preload, so the first bump shows it at once.
+$('#total').textContent = levels.length;
 showSound();
 load(Math.max(unearned(), 0));

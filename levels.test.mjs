@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { levels, step, trace } from './levels.mjs';
+import { gameOf, games, levels, step, trace } from './levels.mjs';
 
 const DIRECTIONS = ['U', 'D', 'L', 'R'];
 
@@ -74,10 +74,9 @@ test('there are 15 levels and the first is the agreed one', () => {
 
 levels.forEach((level, index) => {
   const { start, goal, rocks, answer, initial } = level;
-  const kind = ['sequence', 'debug', 'loop'][Math.floor(index / 5)];
-  const repeat = kind === 'loop' ? 2 : 1;
+  const { name, repeat } = games[gameOf(index)];
 
-  test(`level ${index + 1} (${kind}) is a fair puzzle`, () => {
+  test(`level ${index + 1} (${name}) is a fair puzzle`, () => {
     const squares = [start, goal, ...rocks];
     assert.equal(new Set(squares).size, squares.length, 'start, goal and rocks overlap');
     assert.ok(squares.every((square) => Number.isInteger(square) && square >= 0 && square < 20));
@@ -86,9 +85,9 @@ levels.forEach((level, index) => {
     const { path } = trace(level, answer, repeat);
     assert.equal(path.findIndex(({ square }) => square === goal), answer.length * repeat - 1);
 
-    if (kind === 'sequence') assert.ok(answer.length >= 3 && answer.length <= 6);
+    if (name === 'Star Trail') assert.ok(answer.length >= 3 && answer.length <= 6);
 
-    if (kind !== 'debug') {
+    if (name !== 'Bug Fix') {
       assert.equal(initial, '');
       return;
     }
