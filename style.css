@@ -150,7 +150,7 @@ nav,
   justify-content: center;
 }
 nav {
-  gap: 10px;
+  gap: 8px;
   margin: 28px auto 0;
 }
 nav button {
@@ -158,7 +158,7 @@ nav button {
   flex-direction: column;
   gap: 3px;
   padding: 6px 0;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1;
   border: 2px solid var(--line);
   border-radius: 16px;
@@ -321,6 +321,17 @@ dialog {
   z-index: 1;
   animation: take 0.7s ease-out;
 }
+#cells .sign {
+  z-index: 0;
+  border-radius: 50%;
+  transition: 0.2s;
+}
+#cells .here .sign {
+  z-index: 1;
+  background: white;
+  transform: translate(42%, -46%) scale(0.52);
+  transition-delay: 0.15s; /* Pip has to get there first. */
+}
 @keyframes take {
   0% {
     opacity: 1;
@@ -377,6 +388,16 @@ dialog {
   }
   70% {
     translate: calc(var(--x) * -12%) calc(var(--y) * -12%);
+  }
+}
+.dizzy #pip {
+  animation:
+    dizzy 1s ease-in-out,
+    float 2.5s 1s infinite ease-in-out;
+}
+@keyframes dizzy {
+  to {
+    rotate: 720deg;
   }
 }
 .won #pip {
@@ -457,6 +478,24 @@ dialog {
   max-width: 66px;
   aspect-ratio: 1;
   border-radius: 14px;
+}
+/* Each slot is one rule: a sign on the left, and its arrow on the right. */
+[data-game='Garden Rules'] #code > * {
+  grid-template: 100% / 1fr 1fr;
+  max-width: 128px;
+  height: 100%;
+  aspect-ratio: auto;
+  padding: 5px;
+}
+[data-game='Garden Rules'] #code .sign {
+  width: auto;
+  height: 100%;
+  padding: 3px;
+  background: white;
+  border-radius: 10px;
+}
+[data-game='Garden Rules'] #code :disabled {
+  padding: 2px; /* The dashed border takes the rest, so the sign keeps its size. */
 }
 #code button:disabled {
   background: #ffffffb3;
@@ -711,6 +750,9 @@ dialog::backdrop {
   margin: 0 auto 15px;
   animation: float 2s infinite;
 }
+#title {
+  text-wrap: balance;
+}
 #details {
   white-space: pre-line;
   line-height: 1.7;
@@ -913,6 +955,15 @@ dialog i {
   #code > * {
     max-width: 46px;
     border-radius: 10px;
+  }
+  [data-game='Garden Rules'] #code > * {
+    padding: 3px;
+  }
+  [data-game='Garden Rules'] #code :disabled {
+    padding: 0;
+  }
+  [data-game='Garden Rules'] #code .sign {
+    border-radius: 8px;
   }
   #message {
     font-size: 16px;

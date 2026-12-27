@@ -3,6 +3,7 @@ import { LEVELS_PER_GAME, MOVES, gameOf, games, levels, trace } from './levels.m
 const $ = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('nav button')];
 const directions = { L: 'Left', U: 'Up', D: 'Down', R: 'Right', M: 'Magic' };
+const signs = ['Flower', 'Mushroom', 'Butterfly']; // In the order of a level's `signs`.
 const dialog = $('dialog');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let index,
@@ -73,6 +74,12 @@ function item(name, alt) {
   return img;
 }
 
+function signImage(sign) {
+  const img = image(signs[sign].toLowerCase(), signs[sign]);
+  img.className = 'sign';
+  return img;
+}
+
 function openGate(open) {
   $('#cells .key').classList.toggle('taken', open);
   $('#cells .gate').src = open ? 'gate-open.svg' : 'gate.svg';
@@ -82,6 +89,13 @@ function openGate(open) {
 function move(piece, position) {
   piece.style.left = `${(position % 5) * 20}%`;
   piece.style.top = `${Math.floor(position / 5) * 25}%`;
+}
+
+// Pip covers his square, so the page marks it and can lift a sign out from behind him.
+function movePip(position) {
+  move($('#pip'), position);
+  $('#cells .here')?.classList.remove('here');
+  $('#cells').children[position].classList.add('here');
 }
 
 function progress() {
@@ -130,6 +144,8 @@ function load(i) {
     if (puzzle.goal === p) cell.append(item('star', 'Star'));
     if (puzzle.key === p) cell.append(item('key', 'Key'));
     if (puzzle.gate === p) cell.append(item('gate', 'Locked gate'));
+    const sign = puzzle.signs?.findIndex((squares) => squares.includes(p));
+    if (sign >= 0) cell.append(signImage(sign));
     if (game.look) {
       const extra = rock ? ', rock' : p === puzzle.start ? ', Pip starts here' : '';
       cell.setAttribute('aria-label', `Row ${Math.floor(p / 5) + 1}, column ${(p % 5) + 1}${extra}`);
@@ -193,7 +209,7 @@ function render(message) {
   const ready = !running && (game.look ? guess !== null : full && edited && selected === null);
   document.body.className = ready ? 'ready' : '';
   $('#pip').src = 'bot.svg';
-  move($('#pip'), puzzle.start);
+  movePip(puzzle.start);
   document.querySelectorAll('.trail,.suggest,.blocked').forEach((el) => el.classList.remove('trail', 'suggest', 'blocked'));
   if (game.look) renderGuess();
   if (puzzle.key !== undefined) openGate(false);
@@ -202,7 +218,8 @@ function render(message) {
   for (let i = 0; i < puzzle.answer.length; i++) {
     const slot = document.createElement(game.look ? 'span' : 'button');
     const key = program[i];
-    slot.setAttribute('aria-label', `Step ${i + 1}: ${directions[key] || 'empty'}`);
+    slot.setAttribute('aria-label', `${slotName(i)}: ${directions[key] || 'empty'}`);
+    if (puzzle.signs) slot.append(signImage(i));
     if (key) {
       slot.dataset.key = key;
       slot.append(block(key));
@@ -228,6 +245,9 @@ function render(message) {
 
 function prompt(full) {
   if (game.look && guess === null) return 'Tap the square where you think Pip will stop.';
+  if (puzzle.signs && (selected !== null || !full)) {
+    return `At a ${signs[selected ?? program.length].toLowerCase()}, which way?`;
+  }
   if (selected !== null) return `Pick a new ${noun()}.`;
   if (!game.look && puzzle.initial && program === puzzle.initial) return 'Tap the arrow you want to fix.';
   return full ? 'Ready? Tap Run!' : `Tap ${noun()}s to add steps.`;
@@ -235,6 +255,14 @@ function prompt(full) {
 
 function noun() {
   return puzzle.magic ? 'block' : 'arrow';
+}
+
+function slotNoun() {
+  return puzzle.signs ? 'rule' : 'step';
+}
+
+function slotName(i) {
+  return puzzle.signs ? signs[i] : `Step ${i + 1}`;
 }
 
 function renderGuess() {
@@ -251,7 +279,7 @@ function renderGuess() {
 function add(key) {
   if (running) return;
   if (selected === null && program.length === puzzle.answer.length) {
-    render('Tap a step to change it.');
+    render(`Tap a ${slotNoun()} to change it.`);
     return;
   }
   history.push(program);
@@ -279,7 +307,7 @@ function hint() {
   selected = i >= 0 && i < program.length ? i : null;
   if (i < 0) return render('Looks good! Tap Run.');
   const key = puzzle.answer[i];
-  render(`Step ${i + 1}: try ${directions[key].toLowerCase()}!`);
+  render(`${slotName(i)}: try ${directions[key].toLowerCase()}!`);
   $(`#arrows [data-key="${key}"]`).classList.add('suggest');
   tone(880);
 }
@@ -318,7 +346,7 @@ async function run() {
     } else {
       $('#cells').children[position].classList.add('trail');
       position = square;
-      move($('#pip'), position);
+      movePip(position);
       tone(300 + command * 65 + count * 30);
       await wait(game.slide ? 150 : 490);
       if (square === puzzle.key && !$('#cells .taken')) {
@@ -345,17 +373,26 @@ async function run() {
     $('#message').textContent = 'Pip stopped somewhere else. Move your flag and try again!';
     return;
   }
-  if (outcome === 'missed') {
-    if (wrong === null) $('#code').children[program.length].classList.add('next');
-    $('#message').textContent =
-      wrong === null ? 'Good start! Add another step.' : 'So close! Tap a step to change it.';
+  if (outcome === 'missed') miss(wrong);
+}
+
+function miss(wrong) {
+  if (puzzle.signs) {
+    document.body.className = 'dizzy';
+    [523, 440, 523, 440].forEach((note, n) => setTimeout(() => tone(note, 0.25), n * 140));
+    $('#message').textContent = 'Pip is going in circles! Change a rule.';
+  } else if (wrong === null) {
+    $('#code').children[program.length].classList.add('next');
+    $('#message').textContent = 'Good start! Add another step.';
+  } else {
+    $('#message').textContent = 'So close! Tap a step to change it.';
   }
 }
 
 function bumpMessage(here, locked) {
   if (locked) return 'The gate is locked! Get the key first.';
-  if (here) return `Bonk! Pick a new ${noun()} for the red step.`;
-  return `Bonk! ${game.whole ? 'Another' : 'An earlier'} step needs fixing.`;
+  if (here) return `Bonk! Pick a new ${noun()} for the red ${slotNoun()}.`;
+  return `Bonk! ${game.whole ? 'Another' : 'An earlier'} ${slotNoun()} needs fixing.`;
 }
 
 // Shows the bump without a render, so Pip stays where it happened.

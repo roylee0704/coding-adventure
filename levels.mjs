@@ -17,17 +17,32 @@ export function step(position, direction, rocks) {
 // `bump` is the move that failed. A level's `gate` is a wall until Pip has stood on its `key`.
 // The command M runs the level's `magic` moves. In a `slide` game each arrow moves Pip until a wall or
 // the goal stops him, so only an arrow that cannot move him at all is a bump. A level with `times`
-// runs its whole program that many times.
+// runs its whole program that many times. A level with `signs` lists the squares of each sign, and
+// command 0 is the rule for the first sign. Pip walks on until the next sign, whose rule runs then.
 export function trace(level, program, { repeat = 1, slide = false } = {}) {
-  const { start, goal, rocks, key, gate, magic, times = 1, answer } = level;
+  const { start, goal, rocks, key, gate, magic, times = 1, signs = [], answer } = level;
+  const signAt = (place) => signs.findIndex((squares) => squares.includes(place));
   const path = [];
   let square = start;
   let walls = [...rocks, gate];
   let wrong = null;
-  for (let turn = 0; turn < program.length * times; turn++) {
-    const command = turn % program.length;
+
+  function* steps() {
+    for (let turn = 0; turn < program.length * times; turn++) yield turn % program.length;
+  }
+  // Ends when Pip is back at a sign he has met, because from there he can only go in circles.
+  function* rules() {
+    const met = new Set();
+    while (!met.has(square)) {
+      met.add(square);
+      yield signAt(square);
+    }
+  }
+
+  const far = slide || signs.length > 0;
+  for (const command of signs.length ? rules() : steps()) {
     if (program[command] !== answer[command]) wrong ??= command;
-    const count = slide ? COLUMNS : repeat; // No line of squares is longer than COLUMNS.
+    const count = far ? COLUMNS : repeat; // No line of squares is longer than COLUMNS.
     const moves = program[command] === 'M' ? magic : program[command].repeat(count);
     for (const [i, direction] of [...moves].entries()) {
       const next = step(square, direction, walls);
@@ -39,7 +54,7 @@ export function trace(level, program, { repeat = 1, slide = false } = {}) {
       square = next;
       if (square === key) walls = rocks;
       path.push({ square, command });
-      if (slide && square === goal) break;
+      if (far && (square === goal || signAt(square) >= 0)) break;
     }
     if (square === goal) return { path, outcome: 'goal', stop: null, wrong, bump: null };
   }
@@ -144,6 +159,19 @@ export const games = [
     commands: 'LUDR',
     whole: 'Fill every step of the dance first!', // Shown until the program is full enough to run.
   },
+  {
+    name: 'Garden Rules',
+    badge: 'Rule Maker',
+    owner: 'Your rules',
+    mission: 'Make a rule for each sign!',
+    help: [
+      'Pick one arrow for each sign.',
+      'Pip walks straight to the next sign.',
+      'Same sign? Same rule, every time!',
+    ],
+    commands: 'LUDR',
+    whole: 'Give every sign an arrow first!',
+  },
 ];
 export const gameOf = (level) => Math.floor(level / LEVELS_PER_GAME);
 
@@ -203,4 +231,11 @@ export const levels = [
   { start: 15, goal: 9, times: 2, rocks: [2, 5, 8, 18], answer: 'RRU', initial: '' },
   { start: 19, goal: 5, times: 2, rocks: [1, 7, 10, 16], answer: 'LUL', initial: '' },
   { start: 10, goal: 14, times: 2, rocks: [1, 3, 11, 13, 18], answer: 'URRD', initial: '' },
+
+  // 40-44, rules: `signs` lists the squares of each sign, and each command is the rule for one sign.
+  { start: 16, goal: 4, signs: [[16], [1, 17]], rocks: [10, 13], answer: 'UR', initial: '' },
+  { start: 4, goal: 16, signs: [[4, 6], [2, 8, 9]], rocks: [1, 17], answer: 'DL', initial: '' },
+  { start: 10, goal: 19, signs: [[10], [5, 12, 16], [6]], rocks: [0, 9], answer: 'URD', initial: '' },
+  { start: 14, goal: 5, signs: [[10, 14], [1, 12], [4, 11, 16]], rocks: [8, 15, 19], answer: 'UDL', initial: '' },
+  { start: 15, goal: 1, signs: [[12, 15], [5, 14, 17], [2, 4]], rocks: [7, 18], answer: 'RUL', initial: '' },
 ];

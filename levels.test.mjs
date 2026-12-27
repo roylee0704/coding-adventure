@@ -158,6 +158,39 @@ test('a dance can bump in a later round than its mistake', () => {
   assert.deepEqual([later.stop, later.wrong], [0, 1], 'the first step is right, and the second is not');
 });
 
+test('a sign turns Pip, and he walks straight on until the next one', () => {
+  const level = { start: 10, goal: 4, signs: [[10, 7], [12]], rocks: [], answer: 'RU' };
+  assert.deepEqual(trace(level, 'RU'), {
+    path: [
+      { square: 11, command: 0 }, { square: 12, command: 0 },
+      { square: 7, command: 1 },
+      { square: 8, command: 0 }, { square: 9, command: 0 },
+    ],
+    outcome: 'blocked', stop: 0, wrong: null, bump: { direction: 'R', locked: false },
+  });
+  const caught = trace({ ...level, goal: 8 }, 'RU');
+  assert.deepEqual([caught.outcome, caught.path.at(-1)], ['goal', { square: 8, command: 0 }]);
+});
+
+test('only a rule that ran can be the wrong one', () => {
+  const level = { start: 0, goal: 12, signs: [[0], [3], [2]], rocks: [], answer: 'RLD' };
+  const first = trace(level, 'LUU');
+  assert.deepEqual([first.outcome, first.stop, first.wrong], ['blocked', 0, 0]);
+  const last = trace(level, 'RUU');
+  assert.deepEqual([last.outcome, last.stop, last.wrong], ['blocked', 2, 2], 'the rule for square 3 never ran');
+  const earlier = trace({ ...level, signs: [[0], [10], [2]], answer: 'RUD' }, 'DDD');
+  assert.deepEqual([earlier.outcome, earlier.stop, earlier.wrong], ['blocked', 1, 0]);
+});
+
+test('Pip stops after one circle, when he is back at a sign he has met', () => {
+  const level = { start: 0, goal: 19, signs: [[0], [2], [12]], rocks: [], answer: 'DRR' };
+  const { path, ...result } = trace(level, 'RDU');
+  assert.deepEqual(path.map(({ square }) => square), [1, 2, 7, 12, 7, 2]);
+  assert.deepEqual(result, { outcome: 'missed', stop: null, wrong: 0, bump: null });
+  const home = trace(level, 'RLU');
+  assert.deepEqual(home.path.map(({ square }) => square), [1, 2, 1, 0], 'the start counts as met');
+});
+
 test('every game has its five levels', () => {
   assert.equal(levels.length, games.length * LEVELS_PER_GAME);
 });
@@ -172,13 +205,14 @@ test('levels that players already have stars for never move', () => {
 });
 
 levels.forEach((level, index) => {
-  const { start, goal, rocks, key, gate, answer, initial } = level;
+  const { start, goal, rocks, key, gate, signs, answer, initial } = level;
   const game = games[gameOf(index)];
   const { name } = game;
   if (game.look) return;
 
   test(`level ${index + 1} (${name}) is a fair puzzle`, () => {
-    const squares = [start, goal, ...rocks, ...(name === 'Key Quest' ? [key, gate] : [])];
+    const pieces = { 'Key Quest': [start, key, gate], 'Garden Rules': signs?.flat() }[name] ?? [start];
+    const squares = [goal, ...rocks, ...pieces];
     assert.equal(new Set(squares).size, squares.length, 'start, goal and rocks overlap');
     assert.ok(squares.every((square) => Number.isInteger(square) && square >= 0 && square < 20));
 
@@ -212,6 +246,18 @@ levels.forEach((level, index) => {
     if (name === 'Dance Party') {
       assert.equal(path.length, answer.length * level.times, 'the star must wait for the last move');
       assert.ok(new Set(answer).size > 1, 'the dance needs two different arrows');
+    }
+
+    if (name === 'Garden Rules') {
+      assert.equal(answer.length, signs.length);
+      assert.ok(signs.flat().includes(start), 'Pip starts on a sign');
+      const met = [start, ...path.map(({ square }) => square)]
+        .map((square) => signs.findIndex((squares) => squares.includes(square)))
+        .filter((sign) => sign >= 0);
+      assert.equal(new Set(met).size, signs.length, 'the way to the star must use every rule');
+      if (index % LEVELS_PER_GAME > 0) {
+        assert.ok(met.length > signs.length, 'one rule must work in more than one place');
+      }
     }
 
     if (name !== 'Bug Fix') {
