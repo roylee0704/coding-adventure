@@ -895,6 +895,12 @@ dialog i {
   .choices {
     gap: 5px;
   }
+  dialog {
+    padding-inline: 14px;
+  }
+  #details {
+    font-size: 16px;
+  }
   small {
     font-size: 10px;
   }
