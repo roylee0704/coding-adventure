@@ -102,6 +102,31 @@ test('a magic block runs its whole move list as one command', () => {
   });
 });
 
+test('a slide goes on until a rock, the edge or the star', () => {
+  const level = { start: 5, goal: 14, rocks: [8, 17], answer: 'RDR' };
+  assert.deepEqual(trace(level, 'RDRL', { slide: true }), {
+    path: [
+      { square: 6, command: 0 }, { square: 7, command: 0 },
+      { square: 12, command: 1 },
+      { square: 13, command: 2 }, { square: 14, command: 2 },
+    ],
+    outcome: 'goal', stop: null, wrong: null, bump: null,
+  });
+  const caught = trace({ ...level, goal: 13 }, 'RDR', { slide: true });
+  assert.deepEqual([caught.outcome, caught.path.at(-1)], ['goal', { square: 13, command: 2 }]);
+  const short = trace(level, 'RD', { slide: true });
+  assert.deepEqual([short.outcome, short.wrong], ['missed', null]);
+});
+
+test('a slide that cannot move even one square is a bump', () => {
+  const level = { start: 5, goal: 14, rocks: [8, 17], answer: 'RDR' };
+  const { path, ...result } = trace(level, 'RR', { slide: true });
+  assert.deepEqual(path.map(({ square }) => square), [6, 7]);
+  assert.deepEqual(result, {
+    outcome: 'blocked', stop: 1, wrong: 1, bump: { direction: 'R', locked: false },
+  });
+});
+
 test('every game has its five levels', () => {
   assert.equal(levels.length, games.length * LEVELS_PER_GAME);
 });
@@ -143,6 +168,11 @@ levels.forEach((level, index) => {
       assert.ok(answer.includes('M'));
       const [plain] = shortestPrograms(level, { ...game, commands: 'LUDR' });
       assert.ok(!plain || plain.length > answer.length, 'arrows alone must not fit the slots');
+    }
+
+    if (game.slide) {
+      const lengths = [...answer].map((_, i) => path.filter(({ command }) => command === i).length);
+      assert.ok(Math.max(...lengths) > 1, 'one arrow must slide more than one square');
     }
 
     if (name !== 'Bug Fix') {

@@ -304,7 +304,7 @@ async function run() {
       position = square;
       move($('#pip'), position);
       tone(300 + command * 65 + count * 30);
-      await wait(490);
+      await wait(game.slide ? 150 : 490);
       if (square === puzzle.key && !$('#cells .taken')) {
         openGate(true);
         [784, 988, 1319].forEach((note, n) => setTimeout(() => tone(note, 0.3), n * 90));
@@ -313,6 +313,7 @@ async function run() {
     }
     if (inner) inner.classList.remove('playing');
     if (moves[i + 1]?.command !== command) {
+      if (game.slide) await wait(280); // Pip rests, so each slide reads as one move.
       slot.classList.remove('playing');
       if (badge) badge.textContent = `×${game.repeat}`;
     }

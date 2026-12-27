@@ -260,6 +260,42 @@ dialog {
   left: 20%;
   clip-path: polygon(0 20%, 40% 55%, 42% 0, 65% 55%, 100% 10%, 80% 100%, 20% 100%);
 }
+[data-game='Ice Slide'] #board {
+  background: #4f9ccb;
+  outline-color: #438cb9;
+  box-shadow:
+    0 4px 0 #387ba6,
+    0 13px 0 #a9ddf5,
+    0 17px 0 #6fb1d4,
+    0 24px 0 #407f354d;
+}
+[data-game='Ice Slide'] #cells > * {
+  background: #d9f4ff;
+  box-shadow:
+    inset 0 4px white,
+    inset 0 -5px #9bd3ee;
+}
+[data-game='Ice Slide'] #cells > :nth-child(even) {
+  background: #c3ebfd;
+  box-shadow:
+    inset 0 4px #eefaff,
+    inset 0 -5px #8bc8e7;
+}
+[data-game='Ice Slide'] #cells > :empty:nth-child(3n + 2)::after {
+  width: 34%;
+  height: 34%;
+  top: 13%;
+  left: 13%;
+  clip-path: none;
+  background: linear-gradient(120deg, #0000 32%, #fffc 33% 46%, #0000 47% 56%, #fffc 57% 63%, #0000 64%);
+}
+[data-game='Ice Slide'] #cells .trail:before {
+  background: #58b4e4;
+}
+[data-game='Ice Slide'] #pip {
+  transition: 0.15s linear;
+  transition-property: top, left;
+}
 #cells button:enabled:is(:hover, :active) {
   filter: brightness(1.08);
   transform: none;

@@ -15,8 +15,9 @@ export function step(position, direction, rocks) {
 // Follows a program from the start. `stop` is the command that bumped, and `wrong` is the first one
 // to run that differs from the answer. Both can be null, and a bump can come after the real mistake.
 // `bump` is the move that failed. A level's `gate` is a wall until Pip has stood on its `key`.
-// The command M runs the level's `magic` moves.
-export function trace(level, program, { repeat = 1 } = {}) {
+// The command M runs the level's `magic` moves. In a `slide` game each arrow moves Pip until a wall or
+// the goal stops him, so only an arrow that cannot move him at all is a bump.
+export function trace(level, program, { repeat = 1, slide = false } = {}) {
   const { start, goal, rocks, key, gate, magic, answer } = level;
   const path = [];
   let square = start;
@@ -24,16 +25,19 @@ export function trace(level, program, { repeat = 1 } = {}) {
   let wrong = null;
   for (let command = 0; command < program.length; command++) {
     if (program[command] !== answer[command]) wrong ??= command;
-    const moves = program[command] === 'M' ? magic : program[command].repeat(repeat);
-    for (const direction of moves) {
+    const count = slide ? COLUMNS : repeat; // No line of squares is longer than COLUMNS.
+    const moves = program[command] === 'M' ? magic : program[command].repeat(count);
+    for (const [i, direction] of [...moves].entries()) {
       const next = step(square, direction, walls);
       if (next === null) {
+        if (slide && i > 0) break;
         const locked = step(square, direction, rocks) === gate;
         return { path, outcome: 'blocked', stop: command, wrong, bump: { direction, locked } };
       }
       square = next;
       if (square === key) walls = rocks;
       path.push({ square, command });
+      if (slide && square === goal) break;
     }
     if (square === goal) return { path, outcome: 'goal', stop: null, wrong, bump: null };
   }
@@ -112,6 +116,18 @@ export const games = [
     ],
     commands: 'LUDRM',
   },
+  {
+    name: 'Ice Slide',
+    badge: 'Ice Explorer',
+    mission: 'Slide until something stops Pip!',
+    help: [
+      'Every arrow makes Pip slide far.',
+      'Rocks, edges and the star stop him.',
+      'Tap Run to watch Pip slide!',
+    ],
+    commands: 'LUDR',
+    slide: true,
+  },
 ];
 export const gameOf = (level) => Math.floor(level / LEVELS_PER_GAME);
 
@@ -157,4 +173,11 @@ export const levels = [
   { start: 15, goal: 14, magic: 'URRD', rocks: [3, 11, 13, 16, 18], answer: 'UMM', initial: '' },
   { start: 14, goal: 15, magic: 'ULLD', rocks: [6, 13, 18, 19], answer: 'MDM', initial: '' },
   { start: 5, goal: 9, magic: 'DRRU', rocks: [0, 4, 8, 13, 15, 16], answer: 'MDMU', initial: '' },
+
+  // 30-34, repeat-until: every arrow slides Pip until something stops him.
+  { start: 10, goal: 3, rocks: [0, 7, 14, 16], answer: 'RU', initial: '' },
+  { start: 19, goal: 16, rocks: [4, 5, 12, 17], answer: 'ULD', initial: '' },
+  { start: 0, goal: 11, rocks: [4, 6, 9, 18], answer: 'RDL', initial: '' },
+  { start: 4, goal: 5, rocks: [0, 2, 10, 16], answer: 'DLUL', initial: '' },
+  { start: 2, goal: 18, rocks: [0, 9, 17, 19], answer: 'DLURD', initial: '' },
 ];
