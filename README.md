@@ -16,7 +16,9 @@ Help Pip reach the star without bumping into rocks. These nine games each have f
 
 Levels 6 to 10 of each game are super levels, on the yellow buttons. Some have longer code. Others mix ideas: Bug Fix hides two bugs, Look Ahead repeats its code, Loop Land, Magic Move and Ice Slide add a key and a gate, and Garden Rules adds a fourth sign.
 
-Tap **Hint** for the next move, or **?** for a reminder of the game you are in. On a phone, swipe the row of games to see them all. Use the number buttons to replay any puzzle. Each puzzle earns one star, and finishing the first five in a game earns a badge. Finishing the super levels earns a trophy. On a keyboard, use the arrow keys to add steps or rules, **M** for the wand, **Backspace** to undo, and **Enter** to run. In Look Ahead, use **Tab** to move between squares and **Enter** to choose one. The game reopens at your first unfinished puzzle. Stars and the sound setting stay in the current browser. The game has no sign-in, ads, or analytics.
+Play in English or Thai. The game starts in the browser's language, and the **ไทย** / **EN** button at the top switches it.
+
+Tap **Hint** for the next move, or **?** for a reminder of the game you are in. On a phone, swipe the row of games to see them all. Use the number buttons to replay any puzzle. Each puzzle earns one star, and finishing the first five in a game earns a badge. Finishing the super levels earns a trophy. On a keyboard, use the arrow keys to add steps or rules, **M** for the wand, **Backspace** to undo, and **Enter** to run. In Look Ahead, use **Tab** to move between squares and **Enter** to choose one. The game reopens at your first unfinished puzzle. Stars, the language, and the sound setting stay in the current browser. The game has no sign-in, ads, or analytics.
 
 ## Run locally
 
@@ -24,4 +26,6 @@ From this folder, run `python3 -m http.server 8000` and open <http://localhost:8
 
 Run `node --test` with Node.js 22 to check movement, how programs end, and that every puzzle is fair: one shortest solution, one repair for each bug puzzle, a gate that needs its key, slots that need the wand, one winning dance, and one winning set of rules.
 
-Nunito is bundled under the [SIL Open Font License](OFL.txt).
+All the words are in `text.mjs`, once per language, and the tests check that both languages have every text.
+
+Nunito and the Thai letters of Mali are bundled under the SIL Open Font License ([Nunito](OFL.txt), [Mali](OFL-Mali.txt)).

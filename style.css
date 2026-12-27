@@ -4,6 +4,13 @@
   font-weight: 200 1000;
   font-display: swap;
 }
+@font-face {
+  font-family: Mali;
+  src: url(mali-thai.woff2);
+  font-weight: 200 1000;
+  font-display: swap;
+  unicode-range: U+0E01-0E5B;
+}
 * {
   box-sizing: border-box;
 }
@@ -20,6 +27,7 @@ body {
   color: var(--ink);
   font:
     800 18px Nunito,
+    Mali,
     sans-serif;
   min-height: 100vh;
 }
@@ -38,6 +46,7 @@ button {
   cursor: pointer;
   font:
     900 1em Nunito,
+    Mali,
     sans-serif;
   padding: 0;
   touch-action: manipulation;
@@ -80,6 +89,11 @@ h2 {
   font-weight: 1000;
   letter-spacing: -0.035em;
   line-height: 1.16;
+}
+/* Thai stacks vowels and tone marks above and below its letters, so its lines need more room. */
+:lang(th) :is(h2, #message, nav button) {
+  letter-spacing: 0;
+  line-height: 1.35;
 }
 header {
   background: white;
@@ -128,6 +142,12 @@ h1 span {
   border-radius: 50%;
   box-shadow: 0 3px var(--line);
   font-size: 24px;
+}
+#language {
+  width: auto;
+  padding: 0 14px;
+  border-radius: 30px;
+  font-size: 17px;
 }
 #awards {
   width: auto;
@@ -882,6 +902,11 @@ dialog i {
     font-size: 14px;
     padding: 0 8px;
     gap: 3px;
+  }
+  #language {
+    width: auto;
+    padding: 0 8px;
+    font-size: 14px;
   }
   #awards img,
   svg {

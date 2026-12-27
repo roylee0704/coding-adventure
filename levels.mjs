@@ -70,157 +70,18 @@ const setOf = (level) => Math.floor(level / SET_SIZE);
 export const gameOf = (level) => sets[setOf(level)];
 export const isSuper = (level) => sets.indexOf(gameOf(level)) !== setOf(level);
 export const levelsOf = (game) => [...levels.keys()].filter((level) => gameOf(level) === game);
-export const rulesOf = (level) => ({ ...games[gameOf(level)], ...(isSuper(level) && games[gameOf(level)].super) });
 
-const keyFirst = 'Get the key, then the star!';
+// `name` is how the code and the styles know a game. What the player reads is in text.mjs.
 export const games = [
-  {
-    name: 'Star Trail',
-    badge: 'Trail Scout',
-    mission: 'Help Pip reach the star!',
-    help: [
-      'Tap arrows to build Pip’s path.',
-      'Go around the rocks to the star.',
-      'Tap Run to watch Pip go!',
-    ],
-    commands: 'LUDR',
-  },
-  {
-    name: 'Bug Fix',
-    badge: 'Bug Detective',
-    mission: 'Fix one arrow to reach the star!',
-    help: [
-      'One arrow is wrong.',
-      'Tap it, then pick a new arrow.',
-      'Tap Run to test your fix!',
-    ],
-    commands: 'LUDR',
-    super: {
-      mission: 'Fix two arrows to reach the star!',
-      help: [
-        'Two arrows are wrong.',
-        'Fix one, then look for the other.',
-        'Tap Run to test your fixes!',
-      ],
-    },
-  },
-  {
-    name: 'Loop Land',
-    badge: 'Loop Wizard',
-    mission: 'Each arrow moves Pip twice!',
-    help: [
-      'Every arrow moves Pip 2 squares.',
-      'Count the squares in twos.',
-      'Tap Run to watch Pip go!',
-    ],
-    commands: 'LUDR',
-    repeat: 2,
-    super: {
-      mission: keyFirst,
-      help: [
-        'Every arrow moves Pip 2 squares.',
-        'Go to the key first.',
-        'Then use the gate to reach the star!',
-      ],
-    },
-  },
-  {
-    name: 'Look Ahead',
-    badge: 'Code Reader',
-    mission: 'Where will Pip stop?',
-    help: [
-      'Read Pip’s code in order.',
-      'Tap the square where he will stop.',
-      'Tap Run to see if you are right!',
-    ],
-    commands: '',
-    owner: 'Pip’s code',
-    look: true, // The program is fixed, and the player picks the square where it ends.
-    super: {
-      mission: 'Where will the loop stop?',
-      help: [
-        'Pip runs the code in every round.',
-        'Start each round where he stopped.',
-        'Tap the square where he will end.',
-      ],
-    },
-  },
-  {
-    name: 'Key Quest',
-    badge: 'Key Keeper',
-    mission: 'Get the key to open the gate!',
-    help: [
-      'The gate is locked.',
-      'Go to the key first.',
-      'Then use the gate to reach the star!',
-    ],
-    commands: 'LUDR',
-  },
-  {
-    name: 'Magic Move',
-    badge: 'Magic Maker',
-    mission: 'The wand does many moves!',
-    help: [
-      'One wand does many moves.',
-      'Tap the wand to use them all.',
-      'Reach the star in fewer steps!',
-    ],
-    commands: 'LUDRM',
-    super: {
-      mission: keyFirst,
-      help: [
-        'One wand does many moves.',
-        'Go to the key first.',
-        'Then use the gate to reach the star!',
-      ],
-    },
-  },
-  {
-    name: 'Ice Slide',
-    badge: 'Ice Explorer',
-    mission: 'Slide until something stops Pip!',
-    help: [
-      'Every arrow makes Pip slide far.',
-      'Rocks, edges and the star stop him.',
-      'Tap Run to watch Pip slide!',
-    ],
-    commands: 'LUDR',
-    slide: true,
-    super: {
-      mission: keyFirst,
-      help: [
-        'A locked gate stops Pip like a rock.',
-        'Slide over the key to get it.',
-        'Then slide through the gate!',
-      ],
-    },
-  },
-  {
-    name: 'Dance Party',
-    badge: 'Pattern Star',
-    owner: 'Your dance',
-    mission: 'Make a dance that repeats!',
-    help: [
-      'Make one short dance for Pip.',
-      'He does it again in every round.',
-      'Look for a pattern to the star!',
-    ],
-    commands: 'LUDR',
-    whole: 'Fill every step of the dance first!', // Shown until the program is full enough to run.
-  },
-  {
-    name: 'Garden Rules',
-    badge: 'Rule Maker',
-    owner: 'Your rules',
-    mission: 'Make a rule for each sign!',
-    help: [
-      'Pick one arrow for each sign.',
-      'Pip walks straight to the next sign.',
-      'Same sign? Same rule, every time!',
-    ],
-    commands: 'LUDR',
-    whole: 'Give every sign an arrow first!',
-  },
+  { name: 'Star Trail', commands: 'LUDR' },
+  { name: 'Bug Fix', commands: 'LUDR' },
+  { name: 'Loop Land', commands: 'LUDR', repeat: 2 },
+  { name: 'Look Ahead', commands: '', look: true }, // The player picks where a fixed program ends.
+  { name: 'Key Quest', commands: 'LUDR' },
+  { name: 'Magic Move', commands: 'LUDRM' },
+  { name: 'Ice Slide', commands: 'LUDR', slide: true },
+  { name: 'Dance Party', commands: 'LUDR', whole: true }, // The program must be full before it can run.
+  { name: 'Garden Rules', commands: 'LUDR', whole: true },
 ];
 
 export const levels = [

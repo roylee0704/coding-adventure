@@ -1,13 +1,17 @@
-import { MOVES, SET_SIZE, gameOf, games, isSuper, levels, levelsOf, rulesOf, trace } from './levels.mjs';
+import { MOVES, SET_SIZE, gameOf, games, isSuper, levels, levelsOf, trace } from './levels.mjs';
+import { texts } from './text.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('nav button')];
-const directions = { L: 'Left', U: 'Up', D: 'Down', R: 'Right', M: 'Magic' };
-const signs = ['Flower', 'Mushroom', 'Butterfly', 'Snail']; // In the order of a level's `signs`.
+const keys = { ArrowLeft: 'L', ArrowUp: 'U', ArrowDown: 'D', ArrowRight: 'R', m: 'M', M: 'M', ท: 'M' }; // ท is on the M key.
+const signs = ['flower', 'mushroom', 'butterfly', 'snail']; // In the order of a level's `signs`.
 const dialog = $('dialog');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-let index,
+let language,
+  t, // The texts of that language.
+  index,
   game,
+  words, // The texts of this game, or of its super levels.
   puzzle,
   program,
   selected,
@@ -75,7 +79,7 @@ function item(name, alt) {
 }
 
 function signImage(sign) {
-  const img = image(signs[sign].toLowerCase(), signs[sign]);
+  const img = image(signs[sign], t.signs[sign]);
   img.className = 'sign';
   return img;
 }
@@ -83,7 +87,7 @@ function signImage(sign) {
 function openGate(open) {
   $('#cells .key').classList.toggle('taken', open);
   $('#cells .gate').src = open ? 'gate-open.svg' : 'gate.svg';
-  $('#cells .gate').alt = open ? 'Open gate' : 'Locked gate';
+  $('#cells .gate').alt = open ? t.openGate : t.lockedGate;
 }
 
 function move(piece, position) {
@@ -103,10 +107,10 @@ function progress() {
   $('#levels').replaceChildren();
   for (const i of levelsOf(gameOf(index))) {
     const button = document.createElement('button');
-    button.setAttribute('aria-label', `${levelName(i)}${earned.has(i) ? ', done' : ''}`);
+    button.setAttribute('aria-label', earned.has(i) ? t.levelDone(levelName(i)) : levelName(i));
     button.setAttribute('aria-current', i === index);
     button.classList.toggle('super', isSuper(i));
-    if (earned.has(i)) button.append(image('star', 'Done'));
+    if (earned.has(i)) button.append(image('star', t.done));
     else button.textContent = number(i);
     button.onclick = () => load(i);
     $('#levels').append(button);
@@ -118,39 +122,46 @@ function number(i) {
 }
 
 function levelName(i) {
-  return `${isSuper(i) ? 'Super level' : 'Level'} ${number(i)}`;
+  return isSuper(i) ? t.superLevel(number(i)) : t.level(number(i));
 }
 
 function load(i) {
   if (running) return;
   index = i;
-  game = rulesOf(i);
+  game = games[gameOf(i)];
   puzzle = levels[i];
   program = puzzle.initial;
   selected = guess = null;
   footprints = 0;
   history = [];
+  draw();
+}
+
+// Builds the page for this level in this language, and keeps the player's work.
+function draw() {
+  const said = t.games[gameOf(index)];
+  words = { ...said, ...(isSuper(index) && said.super) };
   $('main').dataset.game = game.name;
-  tabs.forEach((tab, g) => tab.setAttribute('aria-pressed', g === gameOf(i)));
-  showTab(tabs[gameOf(i)]);
-  $('#mission').textContent = game.mission;
-  $('#owner').textContent = game.owner ?? 'Your code';
-  $('#level').textContent = `Level ${number(i)}`;
-  $('#level').classList.toggle('super', isSuper(i));
-  $('#reset').lastChild.textContent = puzzle.initial ? 'Reset' : 'Clear';
+  tabs.forEach((tab, g) => tab.setAttribute('aria-pressed', g === gameOf(index)));
+  showTab(tabs[gameOf(index)]);
+  $('#mission').textContent = words.mission;
+  $('#owner').textContent = words.owner ?? t.yourCode;
+  $('#level').textContent = t.level(number(index));
+  $('#level').classList.toggle('super', isSuper(index));
+  $('#reset span').textContent = puzzle.initial ? t.reset : t.clear;
   $('#cells').replaceChildren();
   for (let p = 0; p < 20; p++) {
     const cell = document.createElement(game.look ? 'button' : 'div');
     const rock = puzzle.rocks.includes(p);
-    if (rock) cell.append(image('rock', 'Rock'));
-    if (puzzle.goal === p) cell.append(item('star', 'Star'));
-    if (puzzle.key === p) cell.append(item('key', 'Key'));
-    if (puzzle.gate === p) cell.append(item('gate', 'Locked gate'));
+    if (rock) cell.append(image('rock', t.rock));
+    if (puzzle.goal === p) cell.append(item('star', t.star));
+    if (puzzle.key === p) cell.append(item('key', t.key));
+    if (puzzle.gate === p) cell.append(item('gate', t.lockedGate));
     const sign = puzzle.signs?.findIndex((squares) => squares.includes(p));
     if (sign >= 0) cell.append(signImage(sign));
     if (game.look) {
-      const extra = rock ? ', rock' : p === puzzle.start ? ', Pip starts here' : '';
-      cell.setAttribute('aria-label', `Row ${Math.floor(p / 5) + 1}, column ${(p % 5) + 1}${extra}`);
+      const extra = rock ? t.rockHere : p === puzzle.start ? t.startHere : '';
+      cell.setAttribute('aria-label', t.square(Math.floor(p / 5) + 1, (p % 5) + 1) + extra);
       cell.disabled = rock;
       cell.onclick = () => {
         guess = p;
@@ -164,7 +175,7 @@ function load(i) {
   for (const key of game.commands) {
     const button = document.createElement('button');
     button.dataset.key = key;
-    button.setAttribute('aria-label', directions[key]);
+    button.setAttribute('aria-label', t.directions[key]);
     button.append(block(key));
     $('#arrows').append(button);
   }
@@ -189,13 +200,12 @@ function showSpell({ magic, times }) {
       return move;
     });
     $('#spell').replaceChildren(image('wand'), '=', ...moves);
-    const names = [...magic].map((key) => directions[key].toLowerCase());
-    $('#spell').setAttribute('aria-label', `Magic runs ${names.join(', ')}`);
+    $('#spell').setAttribute('aria-label', t.magicRuns([...magic].map((key) => t.directions[key])));
   }
   if (times) {
     const rounds = Array.from({ length: times }, (_, i) => chip(i + 1));
     $('#spell').replaceChildren(image('loop'), ...rounds);
-    $('#spell').setAttribute('aria-label', `${game.look ? 'The code' : 'The dance'} runs ${times} times`);
+    $('#spell').setAttribute('aria-label', game.look ? t.codeRuns(times) : t.danceRuns(times));
   }
 }
 
@@ -220,7 +230,7 @@ function render(message) {
   for (let i = 0; i < puzzle.answer.length; i++) {
     const slot = document.createElement(game.look ? 'span' : 'button');
     const key = program[i];
-    slot.setAttribute('aria-label', `${slotName(i)}: ${directions[key] || 'empty'}`);
+    slot.setAttribute('aria-label', t.slot(slotName(i), t.directions[key] ?? t.empty));
     if (puzzle.signs) slot.append(signImage(i));
     if (key) {
       slot.dataset.key = key;
@@ -246,25 +256,16 @@ function render(message) {
 }
 
 function prompt(full) {
-  if (game.look && guess === null) return 'Tap the square where you think Pip will stop.';
-  if (puzzle.signs && (selected !== null || !full)) {
-    return `At a ${signs[selected ?? program.length].toLowerCase()}, which way?`;
-  }
-  if (selected !== null) return `Pick a new ${noun()}.`;
-  if (!game.look && puzzle.initial && program === puzzle.initial) return 'Tap the arrow you want to fix.';
-  return full ? 'Ready? Tap Run!' : `Tap ${noun()}s to add steps.`;
-}
-
-function noun() {
-  return puzzle.magic ? 'block' : 'arrow';
-}
-
-function slotNoun() {
-  return puzzle.signs ? 'rule' : 'step';
+  if (game.look && guess === null) return t.guess;
+  if (puzzle.signs && (selected !== null || !full)) return t.whichWay[selected ?? program.length];
+  if (selected !== null) return puzzle.magic ? t.pickBlock : t.pickArrow;
+  if (!game.look && puzzle.initial && program === puzzle.initial) return t.tapBug;
+  if (full) return t.ready;
+  return puzzle.magic ? t.addBlocks : t.addArrows;
 }
 
 function slotName(i) {
-  return puzzle.signs ? signs[i] : `Step ${i + 1}`;
+  return puzzle.signs ? t.signs[i] : t.step(i + 1);
 }
 
 function renderGuess() {
@@ -281,7 +282,7 @@ function renderGuess() {
 function add(key) {
   if (running) return;
   if (selected === null && program.length === puzzle.answer.length) {
-    render(`Tap a ${slotNoun()} to change it.`);
+    render(puzzle.signs ? t.changeRule : t.changeStep);
     return;
   }
   history.push(program);
@@ -295,12 +296,8 @@ function add(key) {
 function footprint() {
   const last = program.length * (puzzle.times ?? 1);
   footprints = Math.min(footprints + 1, last);
-  const way = directions[program[(footprints - 1) % program.length]].toLowerCase();
-  render(
-    footprints < last
-      ? `Step ${footprints}: Pip goes ${way}.`
-      : `Last step: Pip goes ${way}. He stops there!`,
-  );
+  const key = program[(footprints - 1) % program.length];
+  render(footprints < last ? t.pipGoes(footprints, key) : t.pipEnds(key));
   tone(880);
 }
 
@@ -308,27 +305,27 @@ function hint() {
   if (game.look) return footprint();
   const i = [...puzzle.answer].findIndex((key, i) => key !== program[i]);
   selected = i >= 0 && i < program.length ? i : null;
-  if (i < 0) return render('Looks good! Tap Run.');
+  if (i < 0) return render(t.looksGood);
   const key = puzzle.answer[i];
-  render(`${slotName(i)}: try ${directions[key].toLowerCase()}!`);
+  render(t.tryMove(slotName(i), key));
   $(`#arrows [data-key="${key}"]`).classList.add('suggest');
   tone(880);
 }
 
 function lock(on) {
-  running = $('main').inert = $('#help').disabled = $('#awards').disabled = on;
+  running = $('main').inert = $('#help').disabled = $('#awards').disabled = $('#language').disabled = on;
 }
 
 async function run() {
   if (running) return;
-  if (game.look && guess === null) return render('Tap a square first!');
-  if (!program) return render(puzzle.magic ? 'Tap a block first!' : 'Tap an arrow first!');
-  if (game.whole && program.length < puzzle.answer.length) return render(game.whole);
+  if (game.look && guess === null) return render(t.guessFirst);
+  if (!program) return render(puzzle.magic ? t.blockFirst : t.arrowFirst);
+  if (game.whole && program.length < puzzle.answer.length) return render(words.fillFirst);
   const { path, outcome, stop, wrong, bump } = trace(puzzle, program, game);
   const moves = outcome === 'blocked' ? [...path, { square: null, command: stop }] : path;
   lock(true);
   selected = null;
-  render('Go, Pip, go!');
+  render(t.go);
   const chips = $('#spell').querySelectorAll('span');
   let position = puzzle.start;
   await wait(320);
@@ -367,13 +364,13 @@ async function run() {
   }
   if (game.look && position === guess) {
     $('#flag').hidden = true;
-    $('#cells').children[position].append(item('star', 'Star'));
+    $('#cells').children[position].append(item('star', t.star));
     return win();
   }
   if (outcome === 'goal') return win();
   lock(false);
   if (game.look) {
-    $('#message').textContent = 'Pip stopped somewhere else. Move your flag and try again!';
+    $('#message').textContent = t.guessWrong;
     return;
   }
   if (outcome === 'missed') miss(wrong);
@@ -383,19 +380,20 @@ function miss(wrong) {
   if (puzzle.signs) {
     document.body.className = 'dizzy';
     [523, 440, 523, 440].forEach((note, n) => setTimeout(() => tone(note, 0.25), n * 140));
-    $('#message').textContent = 'Pip is going in circles! Change a rule.';
+    $('#message').textContent = t.circles;
   } else if (wrong === null) {
     $('#code').children[program.length].classList.add('next');
-    $('#message').textContent = 'Good start! Add another step.';
+    $('#message').textContent = t.goodStart;
   } else {
-    $('#message').textContent = 'So close! Tap a step to change it.';
+    $('#message').textContent = t.soClose;
   }
 }
 
 function bumpMessage(here, locked) {
-  if (locked) return 'The gate is locked! Get the key first.';
-  if (here) return `Bonk! Pick a new ${noun()} for the red ${slotNoun()}.`;
-  return `Bonk! ${game.whole ? 'Another' : 'An earlier'} ${slotNoun()} needs fixing.`;
+  if (locked) return t.gateLocked;
+  if (puzzle.signs) return here ? t.bonkRule : t.bonkOtherRule;
+  if (here) return puzzle.magic ? t.bonkBlock : t.bonkArrow;
+  return game.whole ? t.bonkOther : t.bonkEarlier;
 }
 
 // Shows the bump without a render, so Pip stays where it happened.
@@ -435,7 +433,7 @@ function award(g) {
   const mine = levelsOf(g);
   const count = mine.filter((i) => earned.has(i)).length;
   const [normal, hard] = [mine[0], mine.find(isSuper)].map(setDone);
-  return `${hard ? '🏆' : normal ? '🏅' : '☆'} ${games[g].badge} · ${count}/${mine.length}`;
+  return `${hard ? '🏆' : normal ? '🏅' : '☆'} ${t.games[g].badge} · ${count}/${mine.length}`;
 }
 
 function setDone(i) {
@@ -452,22 +450,24 @@ async function win() {
   [523, 659, 784, 1047].forEach((note, i) => setTimeout(() => tone(note, 0.4), i * 105));
   const complete = earned.size === levels.length;
   const badge = fresh && setDone(index);
-  const prize = isSuper(index) ? `Super ${game.badge}` : game.badge;
+  const prize = isSuper(index) ? t.superBadge(words.badge) : words.badge;
   const next = levels.findIndex((_, i) => i > index && !earned.has(i));
   const target = next >= 0 ? next : unearned();
   const nextGame = gameOf(complete ? index : target);
   await wait(700);
   lock(false);
   show(
-    complete ? 'Coding champion!' : badge ? prize + '!' : 'You did it!',
+    complete ? t.champion : badge ? t.prize(prize) : t.won,
     badge
-      ? `You earned the ${prize} ${isSuper(index) ? 'trophy' : 'badge'}!`
-      : `Pip got the star! ${earned.size} of ${levels.length} stars.`,
+      ? isSuper(index)
+        ? t.earnedTrophy(prize)
+        : t.earnedBadge(prize)
+      : t.stars(earned.size, levels.length),
     complete
-      ? 'Play again'
+      ? t.playAgain
       : nextGame === gameOf(index)
-        ? 'Next level →'
-        : `Next: ${isSuper(target) ? 'Super ' : ''}${games[nextGame].name} →`,
+        ? t.nextLevel
+        : (isSuper(target) ? t.nextSuper : t.nextGame)(t.games[nextGame].name),
     () => load(complete ? (index + 1) % levels.length : target),
     'star',
   );
@@ -489,7 +489,7 @@ async function win() {
 }
 
 tabs.forEach((tab, g) => {
-  tab.append(games[g].name);
+  tab.append(document.createElement('span'));
   tab.onclick = () => {
     const mine = levelsOf(g);
     load(mine.find((i) => !earned.has(i)) ?? mine[0]);
@@ -523,13 +523,31 @@ $('#sound').onclick = () => {
   showSound();
   tone(700);
 };
+function speak(choice) {
+  language = Object.hasOwn(texts, choice) ? choice : 'en';
+  t = texts[language];
+  document.documentElement.lang = language;
+  document.querySelectorAll('[data-text]').forEach((el) => (el.textContent = t[el.dataset.text]));
+  document.querySelectorAll('[data-label]').forEach((el) => el.setAttribute('aria-label', t[el.dataset.label]));
+  tabs.forEach((tab, g) => (tab.querySelector('span').textContent = t.games[g].name));
+  $('#pip').alt = t.pip;
+  $('#language').textContent = t.other;
+  $('#language').lang = language === 'en' ? 'th' : 'en';
+  $('#language').setAttribute('aria-label', t.switchTo);
+}
+$('#language').onclick = () => {
+  speak(language === 'en' ? 'th' : 'en');
+  remember('quest-language', language);
+  draw();
+  tone(700);
+};
 $('#help').onclick = () =>
-  show(`How to play ${game.name}`, game.help.join('\n'), 'Got it!');
+  show(t.helpTitle(words.name), words.help.join('\n'), t.gotIt);
 $('#awards').onclick = () =>
   show(
-    'My badges',
+    t.myBadges,
     games.map((_, g) => award(g)).join('\n'),
-    'Keep playing',
+    t.keepPlaying,
     null,
     'star',
   );
@@ -537,7 +555,7 @@ $('#level').onclick = () => {
   const choices = $('#levels').cloneNode(true);
   choices.removeAttribute('id');
   choices.className = 'choices';
-  show('Pick a level', choices, 'Back');
+  show(t.pickLevel, choices, t.back);
   document.querySelectorAll('.choices button').forEach(
     (button, i) =>
       (button.onclick = () => {
@@ -548,10 +566,8 @@ $('#level').onclick = () => {
 };
 document.onkeydown = (e) => {
   if (running || dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
-  const key = [...game.commands].find(
-    (k) => 'Arrow' + directions[k] === e.key || (k === 'M' && e.key.toLowerCase() === 'm'),
-  );
-  if (key) {
+  const key = keys[e.key];
+  if (game.commands.includes(key)) {
     e.preventDefault();
     add(key);
   }
@@ -562,4 +578,5 @@ document.onkeydown = (e) => {
 ['bot-oops', 'gate-open'].forEach((name) => image(name)); // Preload, so they show at once.
 $('#total').textContent = levels.length;
 showSound();
+speak(recall('quest-language') ?? navigator.language.slice(0, 2));
 load(Math.max(unearned(), 0));

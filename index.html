@@ -20,20 +20,21 @@
     <header>
       <div class="bar">
         <h1><img src="bot.svg" alt="" />Code<span>Quest</span></h1>
-        <button id="awards" aria-label="Stars and badges">
+        <button id="awards" data-label="awards">
           <img src="star.svg" alt="" /><b id="score">0</b> / <span id="total"></span>
         </button>
-        <button id="sound" aria-label="Sound" aria-pressed="true">
+        <button id="language"></button>
+        <button id="sound" data-label="sound" aria-pressed="true">
           <svg viewBox="0 0 24 24">
             <path d="M3 9h4l6-5v16l-6-5H3Z" fill="currentColor" />
             <path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
           </svg>
         </button>
-        <button id="help" aria-label="How to play">?</button>
+        <button id="help" data-label="howToPlay">?</button>
       </div>
     </header>
     <main>
-      <nav aria-label="Choose a game">
+      <nav data-label="chooseGame">
         <button><img src="star.svg" alt="" /></button>
         <button>
           <svg viewBox="0 0 32 32">
@@ -76,14 +77,14 @@
         <button><img src="flower.svg" alt="" /></button>
       </nav>
       <div class="quest">
-        <button id="level" aria-label="Choose a level"></button>
+        <button id="level" data-label="chooseLevel"></button>
         <h2 id="mission"></h2>
       </div>
       <div class="play">
-        <section id="field" aria-label="Pip's board">
+        <section id="field" data-label="board">
           <div id="board">
             <div id="cells"></div>
-            <img id="pip" src="bot.svg" alt="Pip" />
+            <img id="pip" src="bot.svg" alt="" />
             <img id="flag" src="flag.svg" alt="" hidden />
           </div>
         </section>
@@ -94,7 +95,7 @@
               <svg viewBox="0 0 24 24">
                 <path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Z" fill="#ffdb48" />
                 <path d="M10 21h4" /></svg
-              >Hint
+              ><span data-text="hint"></span>
             </button>
           </div>
           <div id="code"></div>
@@ -104,21 +105,21 @@
           <div class="edits">
             <button id="undo">
               <svg viewBox="0 0 24 24"><path d="M3 10h11a6 6 0 0 1 0 12h-3M9 4l-6 6 6 6" /></svg
-              >Undo</button
+              ><span data-text="undo"></span></button
             ><button id="reset">
               <svg viewBox="0 0 24 24"><path d="M3 6h18M6 6l1 15h10l1-15m-9 0V3h6v3m-5 4v7m4-7v7" /></svg
-              >Clear
+              ><span></span>
             </button>
           </div>
           <button id="run">
-            <svg viewBox="0 0 24 24"><path d="M5 3v18l15-9Z" fill="white" /></svg>Run
+            <svg viewBox="0 0 24 24"><path d="M5 3v18l15-9Z" fill="white" /></svg><span data-text="run"></span>
           </button>
         </section>
       </div>
-      <div id="levels" aria-label="Levels"></div>
+      <div id="levels" data-label="levels"></div>
     </main>
     <dialog aria-labelledby="title">
-      <button id="close" aria-label="Close">×</button>
+      <button id="close" data-label="close">×</button>
       <div id="reward"></div>
       <h2 id="title"></h2>
       <div id="details"></div>

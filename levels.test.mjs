@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SET_SIZE, gameOf, games, isSuper, levels, levelsOf, rulesOf, step, trace } from './levels.mjs';
+import { SET_SIZE, gameOf, games, isSuper, levels, levelsOf, step, trace } from './levels.mjs';
+import { texts } from './text.mjs';
 
 const DIRECTIONS = ['U', 'D', 'L', 'R'];
 
@@ -214,7 +215,7 @@ test('levels that players already have stars for never move', () => {
 
 levels.forEach((level, index) => {
   const { start, goal, rocks, key, gate, signs, answer, initial } = level;
-  const game = rulesOf(index);
+  const game = games[gameOf(index)];
   const { name } = game;
   const hard = isSuper(index);
   if (game.look) return;
@@ -298,7 +299,7 @@ test('Magic Move uses the magic block more than once in at least three levels', 
 });
 
 test('Look Ahead shows a whole program that never bumps, and hides where it ends', () => {
-  const reading = levels.filter((_, index) => rulesOf(index).look && !isSuper(index));
+  const reading = levels.filter((_, index) => games[gameOf(index)].look && !isSuper(index));
   assert.equal(reading.length, SET_SIZE);
   for (const level of reading) {
     const { start, goal, rocks, answer, initial } = level;
@@ -319,7 +320,7 @@ test('Look Ahead shows a whole program that never bumps, and hides where it ends
 });
 
 test('super Look Ahead repeats a program that never bumps, and hides where it ends', () => {
-  const reading = levels.filter((_, index) => rulesOf(index).look && isSuper(index));
+  const reading = levels.filter((_, index) => games[gameOf(index)].look && isSuper(index));
   assert.equal(reading.length, SET_SIZE);
   const moves = reading.map((level) => {
     const { path, outcome } = trace(level, level.initial);
@@ -333,4 +334,39 @@ test('super Look Ahead repeats a program that never bumps, and hides where it en
     return path.length;
   });
   assert.deepEqual(moves, [6, 6, 8, 9, 12]);
+});
+
+// Swaps every text for its kind, and calls the functions, so two languages can be compared.
+function shape(text) {
+  if (typeof text === 'function') return `function of ${text.length}`;
+  if (typeof text !== 'object') return typeof text;
+  return Object.fromEntries(Object.entries(text).map(([key, value]) => [key, shape(value)]));
+}
+
+test('Thai and English have the same texts', () => {
+  assert.deepEqual(shape(texts.th), shape(texts.en));
+  assert.deepEqual(texts.en.games.map(({ name }) => name), games.map(({ name }) => name));
+});
+
+test('each language is written in its own letters', () => {
+  const words = (text) =>
+    typeof text === 'function'
+      ? [text('L', 'L').replaceAll('L', '')] // L is a direction, and stands in for names and numbers.
+      : typeof text === 'object'
+        ? Object.values(text).flatMap(words)
+        : [text];
+  // The language button is in the other language, and `magicRuns` takes a list.
+  const special = ['other', 'switchTo', 'magicRuns'];
+  const read = (language) => [
+    language.magicRuns([]),
+    ...words(Object.fromEntries(Object.entries(language).filter(([key]) => !special.includes(key)))),
+  ];
+  for (const text of read(texts.th)) assert.doesNotMatch(text, /[a-z]|undefined/i, text);
+  for (const text of read(texts.en)) assert.doesNotMatch(text, /[\u0e00-\u0e7f]|undefined/, text);
+});
+
+test('a game that needs a full program can say so', () => {
+  for (const { games: said } of Object.values(texts)) {
+    games.forEach(({ whole = false }, g) => assert.equal(Boolean(said[g].fillFirst), whole));
+  }
 });
