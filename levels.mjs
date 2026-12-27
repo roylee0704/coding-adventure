@@ -61,9 +61,18 @@ export function trace(level, program, { repeat = 1, slide = false } = {}) {
   return { path, outcome: 'missed', stop: null, wrong, bump: null };
 }
 
-// Each game owns the next LEVELS_PER_GAME levels, in this order. Saved stars are level indexes, so
-// add new games at the end.
-export const LEVELS_PER_GAME = 5;
+// Levels come in sets of SET_SIZE, and `sets` names the game that owns each set. A game's first set is
+// its normal levels, and its second set is its super levels, which use the game's `super` texts.
+// Saved stars are level indexes, so add new sets and their levels at the end.
+export const SET_SIZE = 5;
+const sets = [0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 1, 2, 3, 4, 5, 6, 7, 8];
+const setOf = (level) => Math.floor(level / SET_SIZE);
+export const gameOf = (level) => sets[setOf(level)];
+export const isSuper = (level) => sets.indexOf(gameOf(level)) !== setOf(level);
+export const levelsOf = (game) => [...levels.keys()].filter((level) => gameOf(level) === game);
+export const rulesOf = (level) => ({ ...games[gameOf(level)], ...(isSuper(level) && games[gameOf(level)].super) });
+
+const keyFirst = 'Get the key, then the star!';
 export const games = [
   {
     name: 'Star Trail',
@@ -86,6 +95,14 @@ export const games = [
       'Tap Run to test your fix!',
     ],
     commands: 'LUDR',
+    super: {
+      mission: 'Fix two arrows to reach the star!',
+      help: [
+        'Two arrows are wrong.',
+        'Fix one, then look for the other.',
+        'Tap Run to test your fixes!',
+      ],
+    },
   },
   {
     name: 'Loop Land',
@@ -98,6 +115,14 @@ export const games = [
     ],
     commands: 'LUDR',
     repeat: 2,
+    super: {
+      mission: keyFirst,
+      help: [
+        'Every arrow moves Pip 2 squares.',
+        'Go to the key first.',
+        'Then use the gate to reach the star!',
+      ],
+    },
   },
   {
     name: 'Look Ahead',
@@ -111,6 +136,14 @@ export const games = [
     commands: '',
     owner: 'Pip’s code',
     look: true, // The program is fixed, and the player picks the square where it ends.
+    super: {
+      mission: 'Where will the loop stop?',
+      help: [
+        'Pip runs the code in every round.',
+        'Start each round where he stopped.',
+        'Tap the square where he will end.',
+      ],
+    },
   },
   {
     name: 'Key Quest',
@@ -133,6 +166,14 @@ export const games = [
       'Reach the star in fewer steps!',
     ],
     commands: 'LUDRM',
+    super: {
+      mission: keyFirst,
+      help: [
+        'One wand does many moves.',
+        'Go to the key first.',
+        'Then use the gate to reach the star!',
+      ],
+    },
   },
   {
     name: 'Ice Slide',
@@ -145,6 +186,14 @@ export const games = [
     ],
     commands: 'LUDR',
     slide: true,
+    super: {
+      mission: keyFirst,
+      help: [
+        'A locked gate stops Pip like a rock.',
+        'Slide over the key to get it.',
+        'Then slide through the gate!',
+      ],
+    },
   },
   {
     name: 'Dance Party',
@@ -173,7 +222,6 @@ export const games = [
     whole: 'Give every sign an arrow first!',
   },
 ];
-export const gameOf = (level) => Math.floor(level / LEVELS_PER_GAME);
 
 export const levels = [
   // 0-4, sequence: build the whole path.
@@ -238,4 +286,67 @@ export const levels = [
   { start: 10, goal: 19, signs: [[10], [5, 12, 16], [6]], rocks: [0, 9], answer: 'URD', initial: '' },
   { start: 14, goal: 5, signs: [[10, 14], [1, 12], [4, 11, 16]], rocks: [8, 15, 19], answer: 'UDL', initial: '' },
   { start: 15, goal: 1, signs: [[12, 15], [5, 14, 17], [2, 4]], rocks: [7, 18], answer: 'RUL', initial: '' },
+
+  // 45-49, super Star Trail: longer paths with turns away from the star.
+  { start: 9, goal: 10, rocks: [1, 5, 7, 11, 14, 18], answer: 'LDLDLLU', initial: '' },
+  { start: 12, goal: 3, rocks: [1, 4, 5, 6, 7, 13, 16], answer: 'DRRUULU', initial: '' },
+  { start: 16, goal: 8, rocks: [3, 6, 11, 17, 18], answer: 'LUUURRDR', initial: '' },
+  { start: 13, goal: 1, rocks: [2, 3, 6, 12, 15], answer: 'DLLULUUR', initial: '' },
+  { start: 0, goal: 4, rocks: [1, 3, 7, 10, 14, 15], answer: 'DRDRRURU', initial: '' },
+
+  // 50-54, super Bug Fix: two directions in `initial` are wrong.
+  { start: 1, goal: 14, rocks: [3, 6, 9, 10, 12, 17], answer: 'RDRDR', initial: 'RDDDU' },
+  { start: 5, goal: 8, rocks: [0, 1, 7, 10, 18], answer: 'RDRRU', initial: 'RLRUU' },
+  { start: 8, goal: 14, rocks: [1, 3, 5, 9, 10, 13, 15], answer: 'LDDRRU', initial: 'LDRRRD' },
+  { start: 2, goal: 16, rocks: [6, 7, 11, 15, 18], answer: 'RDDLDL', initial: 'RLDLDR' },
+  { start: 15, goal: 0, rocks: [3, 4, 6, 10, 13, 17, 19], answer: 'RURUULL', initial: 'RUDULLL' },
+
+  // 55-59, super Loop Land: every command runs twice, and the star is behind a gate.
+  { start: 12, goal: 0, key: 10, gate: 2, rocks: [5, 6], answer: 'LRUL', initial: '' },
+  { start: 0, goal: 4, key: 12, gate: 3, rocks: [9, 11], answer: 'RDUR', initial: '' },
+  { start: 9, goal: 19, key: 17, gate: 14, rocks: [6, 18], answer: 'LDURD', initial: '' },
+  { start: 12, goal: 14, key: 3, gate: 13, rocks: [9, 10, 17], answer: 'URLDR', initial: '' },
+  { start: 19, goal: 15, key: 6, gate: 16, rocks: [1, 9, 10, 11], answer: 'LULRDL', initial: '' },
+
+  // 60-64, super Look Ahead: the program runs `times` times.
+  { start: 19, times: 3, rocks: [3, 4, 5, 6, 11], answer: 'UL', initial: 'UL' },
+  { start: 8, times: 2, rocks: [4, 12, 13, 17, 19], answer: 'ULD', initial: 'ULD' },
+  { start: 5, times: 2, rocks: [6, 8, 12, 14, 19], answer: 'URRD', initial: 'URRD' },
+  { start: 16, times: 3, rocks: [4, 5, 8, 10, 15], answer: 'RUL', initial: 'RUL' },
+  { start: 10, times: 4, rocks: [0, 2, 3, 4, 15], answer: 'URD', initial: 'URD' },
+
+  // 65-69, super Key Quest: longer trips back from the key.
+  { start: 5, goal: 4, key: 8, gate: 3, rocks: [6, 9, 10, 18], answer: 'URRDRUR', initial: '' },
+  { start: 17, goal: 2, key: 16, gate: 15, rocks: [0, 3, 7, 9, 11], answer: 'LLUURUR', initial: '' },
+  { start: 10, goal: 4, key: 17, gate: 8, rocks: [1, 2, 3, 12, 14, 15], answer: 'RDRRUURU', initial: '' },
+  { start: 12, goal: 0, key: 16, gate: 5, rocks: [1, 4, 11, 14, 15, 19], answer: 'DLRUULLU', initial: '' },
+  { start: 5, goal: 15, key: 17, gate: 10, rocks: [1, 2, 7, 16, 18, 19], answer: 'RDRDULLD', initial: '' },
+
+  // 70-74, super Magic Move: the star is behind a gate.
+  { start: 15, goal: 2, key: 11, gate: 1, magic: 'UR', rocks: [5, 7, 9, 13, 16], answer: 'MUM', initial: '' },
+  { start: 2, goal: 16, key: 6, gate: 12, magic: 'DL', rocks: [1, 3, 5, 8, 11], answer: 'MRDM', initial: '' },
+  { start: 3, goal: 5, key: 11, gate: 10, magic: 'DL', rocks: [2, 6, 14, 15, 16], answer: 'MMLU', initial: '' },
+  { start: 17, goal: 0, key: 18, gate: 5, magic: 'LU', rocks: [1, 3, 4, 10, 12], answer: 'RLMUM', initial: '' },
+  { start: 16, goal: 3, key: 9, gate: 4, magic: 'RU', rocks: [2, 8, 10, 11, 18], answer: 'MRMUL', initial: '' },
+
+  // 75-79, super Ice Slide: a locked gate stops a slide, and an open one does not.
+  { start: 3, goal: 5, key: 13, gate: 12, rocks: [0, 6, 16, 19], answer: 'RDLU', initial: '' },
+  { start: 1, goal: 13, key: 5, gate: 17, rocks: [8, 9, 12], answer: 'LDRUL', initial: '' },
+  { start: 13, goal: 15, key: 14, gate: 7, rocks: [3, 11, 17], answer: 'RLULD', initial: '' },
+  { start: 15, goal: 19, key: 7, gate: 9, rocks: [4, 13, 17], answer: 'URDLRD', initial: '' },
+  { start: 9, goal: 18, key: 11, gate: 19, rocks: [1, 13, 17], answer: 'LDRURDL', initial: '' },
+
+  // 80-84, super Dance Party: longer dances.
+  { start: 5, goal: 9, times: 2, rocks: [3, 6, 16, 17, 18, 19], answer: 'DRRU', initial: '' },
+  { start: 19, goal: 5, times: 2, rocks: [4, 11, 13, 16, 18], answer: 'UULLD', initial: '' },
+  { start: 0, goal: 14, times: 2, rocks: [2, 3, 4, 9, 13, 16], answer: 'DDRRU', initial: '' },
+  { start: 14, goal: 0, times: 2, rocks: [1, 2, 3, 6, 9], answer: 'DLLUU', initial: '' },
+  { start: 15, goal: 19, times: 2, rocks: [2, 4, 11, 13, 16, 18], answer: 'UURRDD', initial: '' },
+
+  // 85-89, super Garden Rules: busier gardens, and then a fourth sign.
+  { start: 10, goal: 1, signs: [[8, 10, 14], [2, 3, 15], [5, 7]], rocks: [11, 12], answer: 'ULR', initial: '' },
+  { start: 4, goal: 10, signs: [[4, 9, 13], [1, 14, 18], [0, 15]], rocks: [3, 6, 7], answer: 'DLU', initial: '' },
+  { start: 5, goal: 4, signs: [[5], [7, 11], [13, 17], [14, 18]], rocks: [2], answer: 'RDRU', initial: '' },
+  { start: 15, goal: 9, signs: [[6, 7, 15], [1, 3, 13], [4, 11, 12], [2, 5, 8]], rocks: [0, 14, 16, 19], answer: 'URDR', initial: '' },
+  { start: 19, goal: 2, signs: [[19], [11, 14], [5, 10, 16], [0, 1, 9]], rocks: [15, 18], answer: 'ULUR', initial: '' },
 ];

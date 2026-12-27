@@ -193,6 +193,10 @@ nav [aria-pressed='true'] svg path {
   padding: 6px 15px;
   font-size: 17px;
 }
+#level.super {
+  background: #ffdf7a;
+  color: #7a4a00;
+}
 .play {
   display: grid;
   grid-template-columns: 1.24fr 1fr;
@@ -603,14 +607,14 @@ dialog {
   display: grid;
   place-items: center;
 }
-[data-game='Dance Party'] #spell span {
+:is([data-game='Dance Party'], [data-game='Look Ahead']) #spell span {
   width: 32px;
   border-radius: 50%;
   background: #e8dfff;
   color: #6038ce;
   font-size: 19px;
 }
-[data-game='Dance Party'] #spell .playing {
+:is([data-game='Dance Party'], [data-game='Look Ahead']) #spell .playing {
   background: var(--purple);
   color: white;
 }
@@ -721,6 +725,15 @@ small {
   width: 46px;
   height: 46px;
   box-shadow: 0 4px #deddf2;
+}
+:is(#levels, .choices) .super:not([aria-current='true']) {
+  background: #ffefb8;
+  border-color: #ffd257;
+  box-shadow: 0 4px #f0bd3c;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
 }
 #levels img,
 .choices img {
@@ -1002,6 +1015,8 @@ dialog i {
     border-radius: 14px;
   }
   #levels {
+    display: grid;
+    grid-template-columns: repeat(5, auto);
     margin: 18px auto;
     gap: 11px;
   }
@@ -1010,6 +1025,9 @@ dialog i {
   }
   dialog {
     padding-inline: 14px;
+  }
+  #next {
+    font-size: 19px;
   }
   #details {
     font-size: 16px;

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LEVELS_PER_GAME, gameOf, games, levels, step, trace } from './levels.mjs';
+import { SET_SIZE, gameOf, games, isSuper, levels, levelsOf, rulesOf, step, trace } from './levels.mjs';
 
 const DIRECTIONS = ['U', 'D', 'L', 'R'];
 
 function shortestPrograms(level, game) {
   let programs = [''];
-  for (let length = 1; length <= 7; length++) {
+  for (let length = 1; length <= 8; length++) {
     programs = programs
       .flatMap((program) => [...game.commands].map((command) => program + command))
       .filter((program) => trace(level, program, game).outcome !== 'blocked');
@@ -191,27 +191,36 @@ test('Pip stops after one circle, when he is back at a sign he has met', () => {
   assert.deepEqual(home.path.map(({ square }) => square), [1, 2, 1, 0], 'the start counts as met');
 });
 
-test('every game has its five levels', () => {
-  assert.equal(levels.length, games.length * LEVELS_PER_GAME);
+test('every game has five normal levels and then five super levels', () => {
+  for (const g of games.keys()) {
+    assert.deepEqual(levelsOf(g).map(isSuper), [...Array(5).fill(false), ...Array(5).fill(true)]);
+  }
+  assert.equal(levels.length, games.length * SET_SIZE * 2);
 });
 
 test('levels that players already have stars for never move', () => {
   assert.equal(
-    levels.slice(0, 30).map(({ start, answer }) => start + answer).join(' '),
+    levels.slice(0, 45).map(({ start, answer }) => start + answer).join(' '),
     '10RRR 15RRUU 0RDDRR 4LDLDL 15UURRDD 5RRDR 19LULL 1DDRRR 13ULLDL 16UURRUR ' +
       '10RU 9LD 8DLU 10RRU 10RURD 11RRU 4DLLD 15URRUR 2DDRRL 6RRDLLU ' +
-      '15RRRU 4LLLDD 13DUURU 7DDLLUU 19ULLDUUL 12MU 16MMM 15UMM 14MDM 5MDMU',
+      '15RRRU 4LLLDD 13DUURU 7DDLLUU 19ULLDUUL 12MU 16MMM 15UMM 14MDM 5MDMU ' +
+      '10RU 19ULD 0RDL 4DLUL 2DLURD 15RU 4DL 15RRU 19LUL 10URRD 16UR 4DL 10URD 14UDL 15RUL',
+  );
+  assert.deepEqual(
+    levels.slice(0, 45).map((_, i) => gameOf(i)),
+    levels.slice(0, 45).map((_, i) => Math.floor(i / 5)),
   );
 });
 
 levels.forEach((level, index) => {
   const { start, goal, rocks, key, gate, signs, answer, initial } = level;
-  const game = games[gameOf(index)];
+  const game = rulesOf(index);
   const { name } = game;
+  const hard = isSuper(index);
   if (game.look) return;
 
   test(`level ${index + 1} (${name}) is a fair puzzle`, () => {
-    const pieces = { 'Key Quest': [start, key, gate], 'Garden Rules': signs?.flat() }[name] ?? [start];
+    const pieces = signs?.flat() ?? (key === undefined ? [start] : [start, key, gate]);
     const squares = [goal, ...rocks, ...pieces];
     assert.equal(new Set(squares).size, squares.length, 'start, goal and rocks overlap');
     assert.ok(squares.every((square) => Number.isInteger(square) && square >= 0 && square < 20));
@@ -223,10 +232,15 @@ levels.forEach((level, index) => {
     const { path } = trace(level, answer, game);
     assert.equal(path.findIndex(({ square }) => square === goal), path.length - 1);
 
-    if (name === 'Star Trail') assert.ok(answer.length >= 3 && answer.length <= 6);
+    assert.ok(answer.length <= 8, 'more slots do not fit on a phone');
+    if (name === 'Star Trail') assert.ok(hard ? answer.length >= 7 : answer.length >= 3 && answer.length <= 6);
 
-    if (name === 'Key Quest') {
-      assert.ok(answer.length <= 7);
+    if (name === 'Key Quest') assert.ok(answer.length <= (hard ? 8 : 7));
+    assert.equal(
+      key !== undefined,
+      name === 'Key Quest' || (hard && ['Loop Land', 'Magic Move', 'Ice Slide'].includes(name)),
+    );
+    if (key !== undefined) {
       assert.ok(!reachable({ ...level, key: undefined }).has(goal), 'the star must need the key');
       assert.ok(reachable(level).has(goal));
     }
@@ -255,7 +269,7 @@ levels.forEach((level, index) => {
         .map((square) => signs.findIndex((squares) => squares.includes(square)))
         .filter((sign) => sign >= 0);
       assert.equal(new Set(met).size, signs.length, 'the way to the star must use every rule');
-      if (index % LEVELS_PER_GAME > 0) {
+      if (hard || index % SET_SIZE > 0) {
         assert.ok(met.length > signs.length, 'one rule must work in more than one place');
       }
     }
@@ -266,10 +280,15 @@ levels.forEach((level, index) => {
     }
     const broken = trace(level, initial, game).path;
     assert.ok(!broken.some(({ square }) => square === goal), 'broken program already reaches the goal');
-    const repairs = [...initial].flatMap((_, i) =>
-      DIRECTIONS.map((direction) => initial.slice(0, i) + direction + initial.slice(i + 1)),
-    ).filter((program) => trace(level, program, game).outcome === 'goal');
-    assert.deepEqual(repairs, [answer], 'exactly one replacement must fix the program');
+    const bugs = [...initial].filter((command, i) => command !== answer[i]).length;
+    assert.equal(bugs, hard ? 2 : 1);
+    const edit = (program) =>
+      [...program].flatMap((_, i) =>
+        DIRECTIONS.map((direction) => program.slice(0, i) + direction + program.slice(i + 1)),
+      );
+    const edits = hard ? edit(initial).flatMap(edit) : edit(initial);
+    const repairs = edits.filter((program) => trace(level, program, game).outcome === 'goal');
+    assert.deepEqual([...new Set(repairs)], [answer], 'exactly one repair must fix the program');
   });
 });
 
@@ -279,8 +298,8 @@ test('Magic Move uses the magic block more than once in at least three levels', 
 });
 
 test('Look Ahead shows a whole program that never bumps, and hides where it ends', () => {
-  const reading = levels.filter((_, index) => games[gameOf(index)].name === 'Look Ahead');
-  assert.equal(reading.length, LEVELS_PER_GAME);
+  const reading = levels.filter((_, index) => rulesOf(index).look && !isSuper(index));
+  assert.equal(reading.length, SET_SIZE);
   for (const level of reading) {
     const { start, goal, rocks, answer, initial } = level;
     assert.equal(goal, undefined, 'a star would give the end away');
@@ -297,4 +316,21 @@ test('Look Ahead shows a whole program that never bumps, and hides where it ends
     return new Set(squares).size < squares.length;
   });
   assert.deepEqual(crossed, [false, false, false, true, true], 'only the last two double back');
+});
+
+test('super Look Ahead repeats a program that never bumps, and hides where it ends', () => {
+  const reading = levels.filter((_, index) => rulesOf(index).look && isSuper(index));
+  assert.equal(reading.length, SET_SIZE);
+  const moves = reading.map((level) => {
+    const { path, outcome } = trace(level, level.initial);
+    assert.equal(level.goal, undefined, 'a star would give the end away');
+    assert.equal(level.initial, level.answer);
+    assert.ok(level.times > 1);
+    assert.equal(outcome, 'missed');
+    assert.equal(path.length, level.answer.length * level.times);
+    assert.notEqual(path.at(-1).square, level.start);
+    assert.ok(!level.rocks.includes(level.start));
+    return path.length;
+  });
+  assert.deepEqual(moves, [6, 6, 8, 9, 12]);
 });

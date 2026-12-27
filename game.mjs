@@ -1,9 +1,9 @@
-import { LEVELS_PER_GAME, MOVES, gameOf, games, levels, trace } from './levels.mjs';
+import { MOVES, SET_SIZE, gameOf, games, isSuper, levels, levelsOf, rulesOf, trace } from './levels.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('nav button')];
 const directions = { L: 'Left', U: 'Up', D: 'Down', R: 'Right', M: 'Magic' };
-const signs = ['Flower', 'Mushroom', 'Butterfly']; // In the order of a level's `signs`.
+const signs = ['Flower', 'Mushroom', 'Butterfly', 'Snail']; // In the order of a level's `signs`.
 const dialog = $('dialog');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let index,
@@ -12,7 +12,7 @@ let index,
   program,
   selected,
   guess, // The square with the flag, in Look Ahead.
-  footprints, // How many steps Look Ahead has given away.
+  footprints, // How many moves Look Ahead has given away.
   running = false;
 let history = [];
 let audio;
@@ -103,8 +103,9 @@ function progress() {
   $('#levels').replaceChildren();
   for (const i of levelsOf(gameOf(index))) {
     const button = document.createElement('button');
-    button.setAttribute('aria-label', `Level ${number(i)}${earned.has(i) ? ', done' : ''}`);
+    button.setAttribute('aria-label', `${levelName(i)}${earned.has(i) ? ', done' : ''}`);
     button.setAttribute('aria-current', i === index);
+    button.classList.toggle('super', isSuper(i));
     if (earned.has(i)) button.append(image('star', 'Done'));
     else button.textContent = number(i);
     button.onclick = () => load(i);
@@ -112,18 +113,18 @@ function progress() {
   }
 }
 
-function levelsOf(g) {
-  return [...levels.keys()].filter((i) => gameOf(i) === g);
+function number(i) {
+  return levelsOf(gameOf(i)).indexOf(i) + 1;
 }
 
-function number(i) {
-  return (i % LEVELS_PER_GAME) + 1;
+function levelName(i) {
+  return `${isSuper(i) ? 'Super level' : 'Level'} ${number(i)}`;
 }
 
 function load(i) {
   if (running) return;
   index = i;
-  game = games[gameOf(i)];
+  game = rulesOf(i);
   puzzle = levels[i];
   program = puzzle.initial;
   selected = guess = null;
@@ -135,6 +136,7 @@ function load(i) {
   $('#mission').textContent = game.mission;
   $('#owner').textContent = game.owner ?? 'Your code';
   $('#level').textContent = `Level ${number(i)}`;
+  $('#level').classList.toggle('super', isSuper(i));
   $('#reset').lastChild.textContent = puzzle.initial ? 'Reset' : 'Clear';
   $('#cells').replaceChildren();
   for (let p = 0; p < 20; p++) {
@@ -193,7 +195,7 @@ function showSpell({ magic, times }) {
   if (times) {
     const rounds = Array.from({ length: times }, (_, i) => chip(i + 1));
     $('#spell').replaceChildren(image('loop'), ...rounds);
-    $('#spell').setAttribute('aria-label', `The dance runs ${times} times`);
+    $('#spell').setAttribute('aria-label', `${game.look ? 'The code' : 'The dance'} runs ${times} times`);
   }
 }
 
@@ -226,7 +228,7 @@ function render(message) {
     }
     if (game.look) {
       slot.role = 'img';
-      slot.classList.toggle('suggest', i === footprints - 1 && !running);
+      slot.classList.toggle('suggest', i === (footprints - 1) % program.length && !running);
     } else if (key) {
       slot.onclick = () => {
         const bumped = slot.classList.contains('blocked');
@@ -291,10 +293,11 @@ function add(key) {
 }
 
 function footprint() {
-  footprints = Math.min(footprints + 1, program.length);
-  const way = directions[program[footprints - 1]].toLowerCase();
+  const last = program.length * (puzzle.times ?? 1);
+  footprints = Math.min(footprints + 1, last);
+  const way = directions[program[(footprints - 1) % program.length]].toLowerCase();
   render(
-    footprints < program.length
+    footprints < last
       ? `Step ${footprints}: Pip goes ${way}.`
       : `Last step: Pip goes ${way}. He stops there!`,
   );
@@ -427,8 +430,17 @@ function unearned() {
   return levels.findIndex((_, i) => !earned.has(i));
 }
 
-function badgeCount(g) {
-  return levelsOf(g).filter((i) => earned.has(i)).length;
+// The normal levels earn a badge, and the super levels earn a trophy.
+function award(g) {
+  const mine = levelsOf(g);
+  const count = mine.filter((i) => earned.has(i)).length;
+  const [normal, hard] = [mine[0], mine.find(isSuper)].map(setDone);
+  return `${hard ? '🏆' : normal ? '🏅' : '☆'} ${games[g].badge} · ${count}/${mine.length}`;
+}
+
+function setDone(i) {
+  const first = i - (i % SET_SIZE);
+  return levels.slice(first, first + SET_SIZE).every((_, n) => earned.has(first + n));
 }
 
 async function win() {
@@ -439,22 +451,23 @@ async function win() {
   document.body.className = fresh ? 'won fresh' : 'won';
   [523, 659, 784, 1047].forEach((note, i) => setTimeout(() => tone(note, 0.4), i * 105));
   const complete = earned.size === levels.length;
-  const badge = fresh && badgeCount(gameOf(index)) === LEVELS_PER_GAME;
+  const badge = fresh && setDone(index);
+  const prize = isSuper(index) ? `Super ${game.badge}` : game.badge;
   const next = levels.findIndex((_, i) => i > index && !earned.has(i));
   const target = next >= 0 ? next : unearned();
-  const nextGame = games[gameOf(target)];
+  const nextGame = gameOf(complete ? index : target);
   await wait(700);
   lock(false);
   show(
-    complete ? 'Coding champion!' : badge ? game.badge + '!' : 'You did it!',
+    complete ? 'Coding champion!' : badge ? prize + '!' : 'You did it!',
     badge
-      ? `You earned the ${game.badge} badge!`
+      ? `You earned the ${prize} ${isSuper(index) ? 'trophy' : 'badge'}!`
       : `Pip got the star! ${earned.size} of ${levels.length} stars.`,
     complete
       ? 'Play again'
-      : nextGame === game
+      : nextGame === gameOf(index)
         ? 'Next level →'
-        : `Next: ${nextGame.name} →`,
+        : `Next: ${isSuper(target) ? 'Super ' : ''}${games[nextGame].name} →`,
     () => load(complete ? (index + 1) % levels.length : target),
     'star',
   );
@@ -515,12 +528,7 @@ $('#help').onclick = () =>
 $('#awards').onclick = () =>
   show(
     'My badges',
-    games
-      .map(({ badge }, g) => {
-        const count = badgeCount(g);
-        return `${count === LEVELS_PER_GAME ? '🏅' : '☆'} ${badge} · ${count}/${LEVELS_PER_GAME}`;
-      })
-      .join('\n'),
+    games.map((_, g) => award(g)).join('\n'),
     'Keep playing',
     null,
     'star',
