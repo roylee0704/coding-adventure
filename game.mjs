@@ -450,11 +450,7 @@ $('#sound').onclick = () => {
   tone(700);
 };
 $('#help').onclick = () =>
-  show(
-    'How to play',
-    'Tap arrows to tell Pip where to go. Avoid the rocks.\nTap Run to watch Pip move.\nTap a step to change it. Try Hint if you need help.',
-    'Got it!',
-  );
+  show(`How to play ${game.name}`, game.help.join('\n'), 'Got it!');
 $('#awards').onclick = () =>
   show(
     'My badges',
