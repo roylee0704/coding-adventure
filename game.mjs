@@ -119,7 +119,7 @@ function load(i) {
   tabs.forEach((tab, g) => tab.setAttribute('aria-pressed', g === gameOf(i)));
   showTab(tabs[gameOf(i)]);
   $('#mission').textContent = game.mission;
-  $('#owner').textContent = game.look ? 'Pip’s code' : 'Your code';
+  $('#owner').textContent = game.owner ?? 'Your code';
   $('#level').textContent = `Level ${number(i)}`;
   $('#reset').lastChild.textContent = puzzle.initial ? 'Reset' : 'Clear';
   $('#cells').replaceChildren();
@@ -150,7 +150,7 @@ function load(i) {
     button.append(block(key));
     $('#arrows').append(button);
   }
-  showSpell(puzzle.magic);
+  showSpell(puzzle);
   render();
   progress();
 }
@@ -161,18 +161,30 @@ function showTab(tab) {
   nav.scrollLeft = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
 }
 
-function showSpell(magic) {
-  $('#spell').hidden = !magic;
-  if (!magic) return;
-  const moves = [...magic].map((key) => {
-    const chip = document.createElement('span');
-    chip.dataset.key = key;
-    chip.append(block(key));
-    return chip;
-  });
-  $('#spell').replaceChildren(image('wand'), '=', ...moves);
-  const names = [...magic].map((key) => directions[key].toLowerCase());
-  $('#spell').setAttribute('aria-label', `Magic runs ${names.join(', ')}`);
+// Shows the moves inside the wand, or the rounds of a dance.
+function showSpell({ magic, times }) {
+  $('#spell').hidden = !magic && !times;
+  if (magic) {
+    const moves = [...magic].map((key) => {
+      const move = chip(block(key));
+      move.dataset.key = key;
+      return move;
+    });
+    $('#spell').replaceChildren(image('wand'), '=', ...moves);
+    const names = [...magic].map((key) => directions[key].toLowerCase());
+    $('#spell').setAttribute('aria-label', `Magic runs ${names.join(', ')}`);
+  }
+  if (times) {
+    const rounds = Array.from({ length: times }, (_, i) => chip(i + 1));
+    $('#spell').replaceChildren(image('loop'), ...rounds);
+    $('#spell').setAttribute('aria-label', `The dance runs ${times} times`);
+  }
+}
+
+function chip(content) {
+  const span = document.createElement('span');
+  span.append(content);
+  return span;
 }
 
 function render(message) {
@@ -280,18 +292,22 @@ async function run() {
   if (running) return;
   if (game.look && guess === null) return render('Tap a square first!');
   if (!program) return render(puzzle.magic ? 'Tap a block first!' : 'Tap an arrow first!');
+  if (game.whole && program.length < puzzle.answer.length) return render(game.whole);
   const { path, outcome, stop, wrong, bump } = trace(puzzle, program, game);
   const moves = outcome === 'blocked' ? [...path, { square: null, command: stop }] : path;
   lock(true);
   selected = null;
   render('Go, Pip, go!');
+  const chips = $('#spell').querySelectorAll('span');
   let position = puzzle.start;
   await wait(320);
   for (const [i, { square, command }] of moves.entries()) {
     const slot = $('#code').children[command];
     const badge = slot.querySelector('small');
     const count = moves.slice(0, i + 1).filter((move) => move.command === command).length;
-    const inner = program[command] === 'M' && $('#spell').querySelectorAll('span')[count - 1];
+    const inner = puzzle.times
+      ? chips[Math.floor(i / program.length)]
+      : program[command] === 'M' && chips[count - 1];
     slot.classList.add('playing');
     if (inner) inner.classList.add('playing');
     if (badge) badge.textContent = count;
@@ -339,7 +355,7 @@ async function run() {
 function bumpMessage(here, locked) {
   if (locked) return 'The gate is locked! Get the key first.';
   if (here) return `Bonk! Pick a new ${noun()} for the red step.`;
-  return 'Bonk! An earlier step needs fixing.';
+  return `Bonk! ${game.whole ? 'Another' : 'An earlier'} step needs fixing.`;
 }
 
 // Shows the bump without a render, so Pip stays where it happened.

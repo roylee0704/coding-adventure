@@ -16,6 +16,14 @@ function shortestPrograms(level, game) {
   return [];
 }
 
+function fullPrograms(level, game) {
+  let programs = [''];
+  for (let slot = 0; slot < level.answer.length; slot++) {
+    programs = programs.flatMap((program) => [...game.commands].map((command) => program + command));
+  }
+  return programs;
+}
+
 // Every square Pip can stand on, however long the program.
 function reachable({ start, key, gate, rocks }) {
   const explore = (walls) => {
@@ -127,6 +135,29 @@ test('a slide that cannot move even one square is a bump', () => {
   });
 });
 
+test('a dance runs whole, round after round', () => {
+  const level = { start: 15, goal: 7, times: 2, rocks: [], answer: 'RU' };
+  assert.deepEqual(trace(level, 'RU'), {
+    path: [
+      { square: 16, command: 0 }, { square: 11, command: 1 },
+      { square: 12, command: 0 }, { square: 7, command: 1 },
+    ],
+    outcome: 'goal', stop: null, wrong: null, bump: null,
+  });
+  assert.equal(trace({ ...level, goal: 0 }, 'RU').path.length, 4, 'two rounds and no more');
+});
+
+test('a dance can bump in a later round than its mistake', () => {
+  const level = { start: 15, goal: 9, times: 2, rocks: [8], answer: 'RRU' };
+  const { path, ...result } = trace(level, 'RUR');
+  assert.deepEqual(path.map(({ square }) => square), [16, 11, 12, 13]);
+  assert.deepEqual(result, {
+    outcome: 'blocked', stop: 1, wrong: 1, bump: { direction: 'U', locked: false },
+  });
+  const later = trace({ ...level, rocks: [13] }, 'RUR');
+  assert.deepEqual([later.stop, later.wrong], [0, 1], 'the first step is right, and the second is not');
+});
+
 test('every game has its five levels', () => {
   assert.equal(levels.length, games.length * LEVELS_PER_GAME);
 });
@@ -151,7 +182,10 @@ levels.forEach((level, index) => {
     assert.equal(new Set(squares).size, squares.length, 'start, goal and rocks overlap');
     assert.ok(squares.every((square) => Number.isInteger(square) && square >= 0 && square < 20));
 
-    assert.deepEqual(shortestPrograms(level, game), [answer], 'answer is not the only shortest one');
+    const solutions = game.whole
+      ? fullPrograms(level, game).filter((program) => trace(level, program, game).outcome === 'goal')
+      : shortestPrograms(level, game);
+    assert.deepEqual(solutions, [answer], 'answer is not the only shortest one');
     const { path } = trace(level, answer, game);
     assert.equal(path.findIndex(({ square }) => square === goal), path.length - 1);
 
@@ -173,6 +207,11 @@ levels.forEach((level, index) => {
     if (game.slide) {
       const lengths = [...answer].map((_, i) => path.filter(({ command }) => command === i).length);
       assert.ok(Math.max(...lengths) > 1, 'one arrow must slide more than one square');
+    }
+
+    if (name === 'Dance Party') {
+      assert.equal(path.length, answer.length * level.times, 'the star must wait for the last move');
+      assert.ok(new Set(answer).size > 1, 'the dance needs two different arrows');
     }
 
     if (name !== 'Bug Fix') {

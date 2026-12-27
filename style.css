@@ -564,6 +564,17 @@ dialog {
   display: grid;
   place-items: center;
 }
+[data-game='Dance Party'] #spell span {
+  width: 32px;
+  border-radius: 50%;
+  background: #e8dfff;
+  color: #6038ce;
+  font-size: 19px;
+}
+[data-game='Dance Party'] #spell .playing {
+  background: var(--purple);
+  color: white;
+}
 #spell .playing,
 #spell .blocked {
   scale: 1.15;
@@ -783,7 +794,7 @@ dialog i {
   #levels {
     margin-top: 20px;
   }
-  [data-game='Magic Move'] #arrows button {
+  :is([data-game='Magic Move'], [data-game='Dance Party']) #arrows button {
     height: 58px;
   }
   #spell {

@@ -16,14 +16,16 @@ export function step(position, direction, rocks) {
 // to run that differs from the answer. Both can be null, and a bump can come after the real mistake.
 // `bump` is the move that failed. A level's `gate` is a wall until Pip has stood on its `key`.
 // The command M runs the level's `magic` moves. In a `slide` game each arrow moves Pip until a wall or
-// the goal stops him, so only an arrow that cannot move him at all is a bump.
+// the goal stops him, so only an arrow that cannot move him at all is a bump. A level with `times`
+// runs its whole program that many times.
 export function trace(level, program, { repeat = 1, slide = false } = {}) {
-  const { start, goal, rocks, key, gate, magic, answer } = level;
+  const { start, goal, rocks, key, gate, magic, times = 1, answer } = level;
   const path = [];
   let square = start;
   let walls = [...rocks, gate];
   let wrong = null;
-  for (let command = 0; command < program.length; command++) {
+  for (let turn = 0; turn < program.length * times; turn++) {
+    const command = turn % program.length;
     if (program[command] !== answer[command]) wrong ??= command;
     const count = slide ? COLUMNS : repeat; // No line of squares is longer than COLUMNS.
     const moves = program[command] === 'M' ? magic : program[command].repeat(count);
@@ -92,6 +94,7 @@ export const games = [
       'Tap Run to see if you are right!',
     ],
     commands: '',
+    owner: 'Pip’s code',
     look: true, // The program is fixed, and the player picks the square where it ends.
   },
   {
@@ -127,6 +130,19 @@ export const games = [
     ],
     commands: 'LUDR',
     slide: true,
+  },
+  {
+    name: 'Dance Party',
+    badge: 'Pattern Star',
+    owner: 'Your dance',
+    mission: 'Make a dance that repeats!',
+    help: [
+      'Make one short dance for Pip.',
+      'He does it again in every round.',
+      'Look for a pattern to the star!',
+    ],
+    commands: 'LUDR',
+    whole: 'Fill every step of the dance first!', // Shown until the program is full enough to run.
   },
 ];
 export const gameOf = (level) => Math.floor(level / LEVELS_PER_GAME);
@@ -180,4 +196,11 @@ export const levels = [
   { start: 0, goal: 11, rocks: [4, 6, 9, 18], answer: 'RDL', initial: '' },
   { start: 4, goal: 5, rocks: [0, 2, 10, 16], answer: 'DLUL', initial: '' },
   { start: 2, goal: 18, rocks: [0, 9, 17, 19], answer: 'DLURD', initial: '' },
+
+  // 35-39, patterns: the whole program runs `times` times.
+  { start: 15, goal: 3, times: 3, rocks: [0, 6, 9, 18], answer: 'RU', initial: '' },
+  { start: 4, goal: 16, times: 3, rocks: [1, 7, 10, 14], answer: 'DL', initial: '' },
+  { start: 15, goal: 9, times: 2, rocks: [2, 5, 8, 18], answer: 'RRU', initial: '' },
+  { start: 19, goal: 5, times: 2, rocks: [1, 7, 10, 16], answer: 'LUL', initial: '' },
+  { start: 10, goal: 14, times: 2, rocks: [1, 3, 11, 13, 18], answer: 'URRD', initial: '' },
 ];
