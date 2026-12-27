@@ -2,7 +2,7 @@
 
 [Play on GitHub Pages](https://roylee0704.github.io/coding-adventure/)
 
-Help Pip reach the star without bumping into rocks. These six games each have five puzzles for ages 6–7.
+Help Pip reach the star without bumping into rocks. These nine games each have five puzzles for ages 6–7.
 
 - **Star Trail:** Tap arrows in order, then tap **Run** to watch Pip follow your code.
 - **Bug Fix:** One arrow points the wrong way. Tap it, then choose a replacement.
@@ -10,13 +10,16 @@ Help Pip reach the star without bumping into rocks. These six games each have fi
 - **Look Ahead:** Read Pip's code and tap the square where you think he will stop. Then tap **Run** to check.
 - **Key Quest:** The gate stays locked until Pip has been to the key.
 - **Magic Move:** The wand block runs a short list of moves. Use it to fit your code into fewer steps.
+- **Ice Slide:** Each arrow slides Pip until a rock, the edge, or the star stops him.
+- **Dance Party:** Write a short dance. Pip repeats the whole dance once for each number under it.
+- **Garden Rules:** Give each sign an arrow. Pip walks straight until he meets a sign, then follows its rule.
 
-Tap **Hint** for the next move, or **?** for a reminder of the game you are in. Use the number buttons to replay any puzzle. Each puzzle earns one star, and finishing a game earns a badge. On a keyboard, use the arrow keys to add steps, **M** for the wand, **Backspace** to undo, and **Enter** to run. In Look Ahead, use **Tab** to move between squares and **Enter** to choose one. The game reopens at your first unfinished puzzle. Stars and the sound setting stay in the current browser. The game has no sign-in, ads, or analytics.
+Tap **Hint** for the next move, or **?** for a reminder of the game you are in. On a phone, swipe the row of games to see them all. Use the number buttons to replay any puzzle. Each puzzle earns one star, and finishing a game earns a badge. On a keyboard, use the arrow keys to add steps or rules, **M** for the wand, **Backspace** to undo, and **Enter** to run. In Look Ahead, use **Tab** to move between squares and **Enter** to choose one. The game reopens at your first unfinished puzzle. Stars and the sound setting stay in the current browser. The game has no sign-in, ads, or analytics.
 
 ## Run locally
 
 From this folder, run `python3 -m http.server 8000` and open <http://localhost:8000>. No build step is needed.
 
-Run `node --test` with Node.js 22 to check movement, how programs end, and that every puzzle is fair: one shortest solution, one single-arrow repair, a gate that needs its key, and slots that need the wand.
+Run `node --test` with Node.js 22 to check movement, how programs end, and that every puzzle is fair: one shortest solution, one single-arrow repair, a gate that needs its key, slots that need the wand, one winning dance, and one winning set of rules.
 
 Nunito is bundled under the [SIL Open Font License](OFL.txt).
