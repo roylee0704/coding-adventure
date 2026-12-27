@@ -1,0 +1,36 @@
+const COLUMNS = 5;
+const ROWS = 4;
+const MOVES = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
+
+// Returns null for a rock or the board edge. Square 0 is valid, so compare with null.
+export function step(position, direction, rocks) {
+  const [dx, dy] = MOVES[direction];
+  const column = (position % COLUMNS) + dx;
+  const row = Math.floor(position / COLUMNS) + dy;
+  if (column < 0 || column >= COLUMNS || row < 0 || row >= ROWS) return null;
+  const next = row * COLUMNS + column;
+  return rocks.includes(next) ? null : next;
+}
+
+export const levels = [
+  // 0-4, sequence: build the whole path.
+  { start: 10, goal: 13, rocks: [2, 4, 6, 9, 16, 18], answer: 'RRR', initial: '' },
+  { start: 15, goal: 7, rocks: [1, 9, 10, 11, 13], answer: 'RRUU', initial: '' },
+  { start: 0, goal: 13, rocks: [2, 5, 7, 14, 16], answer: 'RDDRR', initial: '' },
+  { start: 4, goal: 11, rocks: [2, 6, 9, 13, 15], answer: 'LDLDL', initial: '' },
+  { start: 15, goal: 17, rocks: [1, 3, 11, 13, 16], answer: 'UURRDD', initial: '' },
+
+  // 5-9, debugging: one direction in `initial` is wrong.
+  { start: 5, goal: 13, rocks: [1, 4, 8, 11, 17], answer: 'RRDR', initial: 'RRUR' },
+  { start: 19, goal: 11, rocks: [5, 8, 14, 17], answer: 'LULL', initial: 'LDLL' },
+  { start: 1, goal: 14, rocks: [3, 5, 7, 15, 17], answer: 'DDRRR', initial: 'DDRRL' },
+  { start: 13, goal: 10, rocks: [3, 5, 12, 15, 17], answer: 'ULLDL', initial: 'RLLDL' },
+  { start: 16, goal: 4, rocks: [2, 5, 9, 12, 17], answer: 'UURRUR', initial: 'UURDUR' },
+
+  // 10-14, loops: every command runs twice, so 'RU' moves RRUU.
+  { start: 10, goal: 2, rocks: [5, 8, 16, 19], answer: 'RU', initial: '' },
+  { start: 9, goal: 17, rocks: [1, 6, 13, 14], answer: 'LD', initial: '' },
+  { start: 8, goal: 6, rocks: [1, 4, 7, 12, 14], answer: 'DLU', initial: '' },
+  { start: 10, goal: 4, rocks: [3, 5, 7, 16], answer: 'RRU', initial: '' },
+  { start: 10, goal: 14, rocks: [1, 5, 8, 13, 17], answer: 'RURD', initial: '' },
+];

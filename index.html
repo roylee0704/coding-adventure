@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f4ff" />
+    <title>Code Quest • Coding Adventure</title>
+    <meta
+      name="description"
+      content="Guide Pip to the star in 15 playful coding puzzles. Build a path, fix a bug, and try loops!"
+    />
+    <link rel="icon" href="bot.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="game.mjs" type="module"></script>
+  </head>
+  <body>
+    <template id="arrow"
+      ><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5v30M6 19 20 5l14 14" /></svg
+    ></template>
+    <header>
+      <div class="bar">
+        <h1><img src="bot.svg" alt="" />Code<span>Quest</span></h1>
+        <button id="awards" aria-label="Stars and badges">
+          <img src="star.svg" alt="" /><b id="score">0</b> / 15
+        </button>
+        <button id="sound" aria-label="Sound" aria-pressed="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l6-5v16l-6-5H3Z" fill="currentColor" />
+            <path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+          </svg>
+        </button>
+        <button id="help" aria-label="How to play">?</button>
+      </div>
+    </header>
+    <main>
+      <nav aria-label="Choose a game">
+        <button><img src="star.svg" alt="" />Star Trail</button>
+        <button>
+          <svg viewBox="0 0 32 32">
+            <path d="m9 3 5 6m9-6-5 6M3 12l6 3m-7 5h6m-4 8 6-4m19-12-6 3m7 5h-6m4 8-6-4" />
+            <circle cx="16" cy="12" r="7" fill="#393654" />
+            <rect x="7" y="11" width="18" height="18" rx="8" fill="#ff7875" />
+            <path d="M16 12v16m-5-10h.5m9 4h.5" /></svg
+          >Bug Fix
+        </button>
+        <button>
+          <svg viewBox="0 0 32 32">
+            <path
+              stroke="#15a391"
+              stroke-width="4"
+              d="M4 15q0-8 8-8h14l-5-5m5 5-5 5m7 5q0 8-8 8H6l5 5m-5-5 5-5"
+            /></svg
+          >Loop Land
+        </button>
+      </nav>
+      <div class="quest">
+        <button id="level" aria-label="Choose a level"></button>
+        <h2 id="mission"></h2>
+      </div>
+      <div class="play">
+        <section id="field" aria-label="Pip's meadow">
+          <div id="board">
+            <div id="cells"></div>
+            <img id="pip" src="bot.svg" alt="Pip" />
+          </div>
+        </section>
+        <section class="panel">
+          <div class="row">
+            <h2>Your code</h2>
+            <button id="hint">
+              <svg viewBox="0 0 24 24">
+                <path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Z" fill="#ffdb48" />
+                <path d="M10 21h4" /></svg
+              >Hint
+            </button>
+          </div>
+          <div id="code"></div>
+          <div id="message" role="status"></div>
+          <div id="arrows"></div>
+          <div class="edits">
+            <button id="undo">
+              <svg viewBox="0 0 24 24"><path d="M3 10h11a6 6 0 0 1 0 12h-3M9 4l-6 6 6 6" /></svg
+              >Undo</button
+            ><button id="reset">
+              <svg viewBox="0 0 24 24"><path d="M3 6h18M6 6l1 15h10l1-15m-9 0V3h6v3m-5 4v7m4-7v7" /></svg
+              >Clear
+            </button>
+          </div>
+          <button id="run">
+            <svg viewBox="0 0 24 24"><path d="M5 3v18l15-9Z" fill="white" /></svg>Run
+          </button>
+        </section>
+      </div>
+      <div id="levels" aria-label="Levels"></div>
+    </main>
+    <dialog aria-labelledby="title">
+      <button id="close" aria-label="Close">×</button>
+      <div id="reward"></div>
+      <h2 id="title"></h2>
+      <div id="details"></div>
+      <button id="next"></button>
+    </dialog>
+  </body>
+</html>
