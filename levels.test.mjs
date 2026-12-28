@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SET_SIZE, gameOf, games, isSuper, lessons, levels, levelsOf, step, trace } from './levels.mjs';
+import { existsSync } from 'node:fs';
 import { texts } from './text.mjs';
+import { clips } from './voice/clips.mjs';
+import { spoken } from './voice/spoken.mjs';
 
 const DIRECTIONS = ['U', 'D', 'L', 'R'];
 
@@ -361,6 +364,11 @@ test('each language is written in its own letters', () => {
   ];
   for (const text of read(texts.th)) assert.doesNotMatch(text, /[a-z]|undefined/i, text);
   for (const text of read(texts.en)) assert.doesNotMatch(text, /[\u0e00-\u0e7f]|undefined/, text);
+});
+
+test('Pip has a recording of everything he says in English lessons', () => {
+  assert.deepEqual(Object.keys(clips), spoken('en'), 'run `node voice/record.mjs`');
+  for (const name of Object.values(clips)) assert.ok(existsSync(new URL(`voice/${name}`, import.meta.url)), name);
 });
 
 test('a game that needs a full program can say so', () => {

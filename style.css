@@ -478,7 +478,7 @@ dialog {
   justify-content: space-between;
 }
 /* A lesson swaps the hint for Skip, and the message for Pip's speech bubble. Next and Run share a place. */
-main:not([data-lesson]) :is(#skip, #onward, #hand),
+main:not([data-lesson]) :is(#say, #skip, #onward, #hand),
 main[inert] #hand,
 [data-lesson='try'] #hand,
 [data-lesson] :is(#hint, .edits),
@@ -533,9 +533,19 @@ main[data-lesson='try'] #arrows button:nth-child(n) {
 [data-lesson='try'] #arrows {
   animation: ready 0.8s infinite alternate ease-in-out;
 }
+#say {
+  margin: 0 8px 0 auto;
+  background: #e8dfff;
+  color: #6038ce;
+}
+#say svg {
+  width: 20px;
+}
 #skip {
   background: #f3f3fc;
   color: #57597e;
+}
+:is(#say, #skip) {
   padding: 8px 16px;
   border-radius: 20px;
   font-size: 16px;
@@ -1294,7 +1304,7 @@ dialog i {
     width: 44px;
     height: 44px;
   }
-  #skip {
+  :is(#say, #skip) {
     padding: 6px 13px;
     font-size: 15px;
   }

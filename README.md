@@ -16,7 +16,7 @@ Help Pip reach the star without bumping into rocks. These nine games each have f
 
 Levels 6 to 10 of each game are super levels, on the yellow buttons. Some have longer code. Others mix ideas: Bug Fix hides two bugs, Look Ahead repeats its code, Loop Land, Magic Move and Ice Slide add a key and a gate, and Garden Rules adds a fourth sign.
 
-Each game starts with level 0, a short lesson. Pip explains the idea, and a hand points at what to tap. Pip does each arrow as soon as it is tapped, and then he asks the player to find one alone. It opens the first time a player tries a game. **Skip** leaves it, and the **0** button or **?** plays it again. Lessons earn no stars.
+Each game starts with level 0, a short lesson. Pip explains the idea, aloud in English, and a hand points at what to tap. Pip does each arrow as soon as it is tapped, and then he asks the player to find one alone. It opens the first time a player tries a game. **Skip** leaves it, and the **0** button or **?** plays it again. Lessons earn no stars.
 
 Play in English or Thai. The game starts in the browser's language, and the **ไทย** / **EN** button at the top switches it.
 
@@ -41,6 +41,8 @@ To race on your computer, also run `npx wrangler dev` in `server/`. The page use
 Run `node --test` with Node.js 22 to check movement, how programs end, and that every puzzle is fair: one shortest solution, one repair for each bug puzzle, a gate that needs its key, slots that need the wand, one winning dance, and one winning set of rules.
 
 `race.mjs` has the rules of a room, and `server/worker.mjs` runs them on Cloudflare, with one Durable Object for each room. With a server running, `node server/check.mjs` plays a whole race against it. To publish the server, run `npx wrangler deploy` in `server/`, and then `node server/check.mjs <its address>`. The page finds it through `SERVER` in `friends.mjs`.
+
+Pip's English voice is recorded in `voice/`. When the words of a lesson change, run `node voice/record.mjs` to record the new ones. It needs a Cloudflare account and costs a few cents.
 
 All the words are in `text.mjs`, once per language, and the tests check that both languages have every text.
 

@@ -1,6 +1,7 @@
 import { MOVES, SET_SIZE, gameOf, games, isSuper, lessons, levels, levelsOf, trace } from './levels.mjs';
 import { texts } from './text.mjs';
 import { meetFriends } from './friends.mjs';
+import { clips } from './voice/clips.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('nav button')];
@@ -58,6 +59,23 @@ function tone(hz, duration = 0.14) {
   oscillator.connect(gain).connect(audio.destination);
   oscillator.start();
   oscillator.stop(audio.currentTime + duration);
+}
+
+// Reads a text aloud if it has a recording, and stops what Pip was saying. It is one player for every clip,
+// because a phone lets a page play sound later only from a player that a tap has started.
+const speaker = new Audio();
+function say(text) {
+  speaker.pause();
+  if (!Object.hasOwn(clips, text)) return;
+  speaker.src = `voice/${clips[text]}`;
+  speaker.play().catch(() => {}); // Before the first tap, the browser keeps the page quiet.
+}
+
+// What Pip says in a lesson, on the page and aloud.
+function tell(text) {
+  $('#message').textContent = text;
+  $('#say').hidden = !Object.hasOwn(clips, text);
+  say(sound ? text : null);
 }
 
 function image(name, alt = '') {
@@ -214,7 +232,7 @@ function draw() {
 function guide() {
   delete $('main').dataset.lesson;
   $('.point')?.classList.remove('point');
-  if (lesson === null) return;
+  if (lesson === null) return say(null);
   const { look, tap, try: asks, footprints: shown } = puzzle.guide[lesson];
   if (shown) {
     footprints = shown;
@@ -222,7 +240,7 @@ function guide() {
   }
   const answer = asks ? 'try' : 'tap';
   $('main').dataset.lesson = look ? 'look' : answer;
-  $('#message').textContent = words.lesson[lesson];
+  tell(words.lesson[lesson]);
   const target = $(look ?? tap);
   target.classList.add('point');
   target.scrollIntoView({ block: 'nearest' });
@@ -247,7 +265,7 @@ function advance() {
 function help() {
   $('main').dataset.lesson = 'tap';
   pointHand();
-  $('#message').textContent = t.oops;
+  tell(t.oops);
 }
 
 // Puts Pip where the commands before this one take him, and returns that square.
@@ -607,6 +625,7 @@ async function graduate() {
   const { learned } = words;
   leaveLesson();
   show(t.won, learned, t.playNow, null, 'star');
+  if (sound) say(learned);
   confetti();
 }
 
@@ -660,7 +679,7 @@ $('#reset').onclick = () => {
 $('.play').addEventListener(
   'click',
   (e) => {
-    if (lesson === null || e.target.closest('#skip')) return;
+    if (lesson === null || e.target.closest('#skip, #say')) return;
     const { look, try: asks } = puzzle.guide[lesson];
     if (!look && $('.point').contains(e.target)) return;
     if (asks && e.target.closest('#arrows button, #cells button')) return;
@@ -682,6 +701,10 @@ $('.play').onclick = (e) => {
   if (puzzle.guide[lesson].try && !$('.point').contains(e.target)) help();
   else advance();
 };
+$('#say').onclick = (e) => {
+  e.stopPropagation();
+  say($('#message').textContent);
+};
 $('#skip').onclick = (e) => {
   e.stopPropagation();
   leaveLesson();
@@ -699,6 +722,7 @@ $('#sound').onclick = () => {
   sound = !sound;
   remember('quest-sound', sound);
   showSound();
+  if (!sound) say(null);
   tone(700);
 };
 function speak(choice) {
