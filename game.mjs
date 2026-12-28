@@ -1,12 +1,13 @@
 import { MOVES, SET_SIZE, gameOf, games, isSuper, lessons, levels, levelsOf, trace } from './levels.mjs';
 import { texts } from './text.mjs';
+import { meetFriends } from './friends.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('nav button')];
 const keys = { ArrowLeft: 'L', ArrowUp: 'U', ArrowDown: 'D', ArrowRight: 'R', m: 'M', M: 'M', ท: 'M' }; // ท is on the M key.
 const signs = ['flower', 'mushroom', 'butterfly', 'snail']; // In the order of a level's `signs`.
 const dialog = $('dialog');
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, hurry ? 0 : ms));
 let language,
   t, // The texts of that language.
   index,
@@ -18,7 +19,8 @@ let language,
   selected,
   guess, // The square with the flag, in Look Ahead.
   footprints, // How many moves Look Ahead has given away.
-  running = false;
+  running = false,
+  hurry = false; // Skips the rest of a run when friends start a new race.
 let history = [];
 let audio;
 let sound = recall('quest-sound') !== false;
@@ -277,6 +279,7 @@ function chip(content) {
 }
 
 function render(message) {
+  friends.progress(puzzle, program, guess);
   const full = program.length === puzzle.answer.length;
   const edited = program !== puzzle.initial;
   const ready = !running && (game.look ? guess !== null : full && edited && selected === null);
@@ -374,6 +377,7 @@ function hint() {
 }
 
 function lock(on) {
+  if (!on) hurry = false;
   running = $('main').inert = $('#help').disabled = $('#awards').disabled = $('#language').disabled = on;
 }
 
@@ -478,15 +482,17 @@ function bonk(slot, stop, wrong, { direction, locked }) {
 }
 
 function show(title, details, label, action, art = 'bot') {
-  $('#reward').replaceChildren(image(art));
+  delete dialog.dataset.about;
+  $('#reward').replaceChildren(...(art ? [image(art)] : []));
   $('#title').textContent = title;
   $('#details').replaceChildren(details);
+  $('#next').hidden = !label;
   $('#next').textContent = label;
   $('#next').onclick = () => {
     dialog.close();
     action?.();
   };
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
 }
 
 function unearned() {
@@ -513,6 +519,12 @@ async function win() {
   remember('quest-stars', [...earned]);
   progress();
   cheer(fresh);
+  if (friends.isRacing()) {
+    friends.finish(game.look ? guess : program);
+    await wait(700);
+    lock(false);
+    return friends.celebrate();
+  }
   const complete = earned.size === levels.length;
   const badge = fresh && setDone(index);
   const prize = isSuper(index) ? t.superBadge(words.badge) : words.badge;
@@ -651,6 +663,7 @@ $('#language').onclick = () => {
   speak(language === 'en' ? 'th' : 'en');
   remember('quest-language', language);
   draw();
+  friends.draw();
   tone(700);
 };
 $('#help').onclick = () => {
@@ -662,7 +675,8 @@ $('#help').onclick = () => {
     dialog.close();
     teach(gameOf(index));
   };
-  details.append(words.help.join('\n'), replay);
+  details.append(words.help.join('\n'));
+  if (!friends.isRacing()) details.append(replay);
   show(t.helpTitle(words.name), details, t.gotIt);
 };
 $('#awards').onclick = () =>
@@ -699,8 +713,25 @@ document.onkeydown = (e) => {
     $(lesson !== null && puzzle.guide[lesson].look ? '#onward' : '#run').click();
   }
 };
+const friends = meetFriends({
+  t: () => t,
+  show,
+  recall,
+  remember,
+  tone,
+  confetti,
+  hurry: () => (hurry = running),
+  play: (i) => load(i),
+  tiles: () =>
+    tabs.map((tab) => {
+      const tile = tab.cloneNode(true);
+      tile.removeAttribute('aria-pressed');
+      return tile;
+    }),
+});
 ['bot-oops', 'gate-open'].forEach((name) => image(name)); // Preload, so they show at once.
 $('#total').textContent = levels.length;
 showSound();
 speak(recall('quest-language') ?? navigator.language.slice(0, 2));
 begin(Math.max(unearned(), 0));
+friends.arrive();

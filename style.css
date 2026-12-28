@@ -889,6 +889,155 @@ dialog i {
   pointer-events: none;
   border-radius: 4px;
 }
+/* Playing with friends: the bar of racers, and the door and the room in the dialog. */
+#room {
+  display: flex;
+  gap: 10px 22px;
+  width: 94%;
+  max-width: 1080px;
+  margin: 18px auto 0;
+  padding: 8px 18px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 4px #dfdef1;
+}
+#room.offline {
+  opacity: 0.5;
+}
+.racer {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 16px;
+}
+.racer b {
+  font-size: 26px;
+  line-height: 1.2;
+}
+.me b {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--purple);
+}
+.away {
+  opacity: 0.4;
+}
+.track {
+  flex: 1;
+  height: 12px;
+  overflow: hidden;
+  background: #ecebf8;
+  border-radius: 6px;
+}
+.track i {
+  display: block;
+  height: 100%;
+  background: #13bc80;
+  border-radius: 6px;
+  transition: width 0.25s;
+}
+[data-race] :is(nav, #levels),
+[data-race='on'] #hint {
+  display: none;
+}
+#friends[aria-pressed='true'] {
+  background: var(--purple);
+  color: white;
+}
+:is(.door, .lobby) {
+  white-space: normal;
+  line-height: 1.35;
+}
+.note {
+  margin: 0 0 14px;
+}
+.zoo,
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.zoo button {
+  height: 60px;
+  font-size: 36px;
+  background: #f3f3fc;
+}
+.zoo [aria-pressed='true'] {
+  background: #e8dfff;
+  box-shadow: 0 0 0 4px var(--purple);
+}
+.door label {
+  display: block;
+  margin-top: 20px;
+}
+#number {
+  display: block;
+  width: 170px;
+  margin: 8px auto 0;
+  padding: 4px 0;
+  color: inherit;
+  border: 3px solid var(--line);
+  border-radius: 15px;
+  font: inherit;
+  font-size: 34px;
+  letter-spacing: 6px;
+  text-align: center;
+}
+#number::placeholder {
+  color: #cbc7e7;
+}
+.players {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.players li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 12px;
+}
+.players b {
+  font-size: 28px;
+}
+.players .name {
+  margin-right: auto;
+}
+.place {
+  font-size: 28px;
+}
+.tiles {
+  grid-template-columns: repeat(3, 1fr);
+}
+.tiles button {
+  flex-direction: column;
+  gap: 3px;
+  min-height: 64px;
+  padding: 6px 2px;
+  font-size: 14px;
+  line-height: 1.1;
+  background: #f3f3fc;
+  box-shadow: 0 3px #e2e2f5;
+}
+.tiles :is(img, svg) {
+  width: 26px;
+}
+.exit {
+  margin-top: 16px;
+  padding: 6px 16px;
+  background: none;
+  color: #57597e;
+  font-size: 16px;
+  text-decoration: underline;
+}
+[data-about='count'] #close {
+  display: none;
+}
+.count {
+  color: var(--purple);
+  font-size: 110px;
+  line-height: 1.2;
+}
 @media (max-width: 1150px) {
   nav {
     gap: 6px;
@@ -971,7 +1120,13 @@ dialog i {
   }
   .bar {
     height: 60px;
-    gap: 8px;
+    gap: 6px;
+  }
+  .bar button {
+    flex: none;
+  }
+  #of {
+    display: none; /* The badges list has the totals. */
   }
   h1 {
     font-size: 24px;
@@ -1023,6 +1178,23 @@ dialog i {
   nav svg,
   nav img {
     width: 21px;
+  }
+  #room {
+    max-width: 510px;
+    margin-top: 10px;
+    padding: 4px 10px;
+    gap: 10px;
+  }
+  .racer {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .racer b {
+    font-size: 21px;
+  }
+  .racer:nth-last-child(n + 3) .track,
+  .racer:nth-last-child(n + 3) ~ .racer .track {
+    height: 8px;
   }
   .quest {
     margin: 13px auto 9px;
@@ -1176,10 +1348,12 @@ dialog i {
     font-size: 10px;
   }
 }
-@media (max-width: 365px) {
+@media (max-width: 430px) {
   h1 {
-    font-size: 20px;
+    font-size: 0; /* Pip stands for the name, which screen readers still say. */
   }
+}
+@media (max-width: 365px) {
   .bar {
     gap: 5px;
   }
