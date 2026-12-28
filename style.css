@@ -480,9 +480,10 @@ dialog {
 /* A lesson swaps the hint for Skip, and the message for Pip's speech bubble. Next and Run share a place. */
 main:not([data-lesson]) :is(#skip, #onward, #hand),
 main[inert] #hand,
+[data-lesson='try'] #hand,
 [data-lesson] :is(#hint, .edits),
 [data-lesson='look'] #run,
-[data-lesson='tap'] #onward {
+[data-lesson]:not([data-lesson='look']) #onward {
   display: none;
 }
 #hand {
@@ -525,8 +526,12 @@ main[data-lesson] #message::before {
 [data-lesson] :is(#arrows button, #run):not(.point) {
   opacity: 0.4;
 }
-main[inert] :is(#arrows button, #run) {
+main[inert] :is(#arrows button, #run),
+main[data-lesson='try'] #arrows button:nth-child(n) {
   opacity: 1;
+}
+[data-lesson='try'] #arrows {
+  animation: ready 0.8s infinite alternate ease-in-out;
 }
 #skip {
   background: #f3f3fc;

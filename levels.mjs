@@ -41,6 +41,7 @@ export function trace(level, program, { repeat = 1, slide = false } = {}) {
 
   const far = slide || signs.length > 0;
   for (const command of signs.length ? rules() : steps()) {
+    if (command >= program.length) break; // In a lesson, a sign can still be waiting for its rule.
     if (program[command] !== answer[command]) wrong ??= command;
     const count = far ? COLUMNS : repeat; // No line of squares is longer than COLUMNS.
     const moves = program[command] === 'M' ? magic : program[command].repeat(count);
@@ -214,22 +215,24 @@ export const levels = [
 
 // Level 0 of each game, in the order of `games`. Lessons earn no stars, so they are not in `levels`.
 // The `guide` leads the player one step at a time: `look` points at a part of the page, and `tap` waits
-// for the player to tap it. What Pip says at each step is the game's `lesson` in text.mjs.
+// for the player to tap it. A `try` step asks a question instead, and the hand only helps after a mistake.
+// What Pip says at each step is the game's `lesson` in text.mjs.
 const arrow = (key) => ({ tap: `#arrows [data-key="${key}"]` });
+const ask = (step) => ({ ...step, try: true });
 const run = { tap: '#run' };
 const cell = (square) => `#cells > :nth-child(${square + 1})`;
 export const lessons = [
   {
     start: 11, goal: 8, rocks: [1, 7, 14, 15], answer: 'RRU', initial: '',
-    guide: [{ look: '#pip' }, { look: cell(8) }, arrow('R'), arrow('R'), arrow('U'), run],
+    guide: [{ look: '#pip' }, { look: cell(8) }, { look: cell(7) }, arrow('R'), arrow('R'), ask(arrow('U')), run],
   },
   {
     start: 11, goal: 13, rocks: [4, 7, 15, 18], answer: 'RR', initial: 'RU',
-    guide: [run, { tap: '#code > :nth-child(2)' }, arrow('R'), run],
+    guide: [run, { tap: '#code > :nth-child(2)' }, ask(arrow('R')), run],
   },
   {
     start: 11, goal: 3, rocks: [0, 7, 14, 16], answer: 'RU', initial: '',
-    guide: [{ look: '#arrows [data-key="R"]' }, arrow('R'), arrow('U'), run],
+    guide: [{ look: '#arrows [data-key="R"]' }, arrow('R'), ask(arrow('U')), run],
   },
   {
     start: 11, rocks: [2, 5, 9, 16], answer: 'RRD', initial: 'RRD',
@@ -237,28 +240,28 @@ export const lessons = [
       { look: '#code > :first-child' },
       { look: cell(12), footprints: 1 },
       { look: cell(13), footprints: 2 },
-      { tap: cell(18) },
+      ask({ tap: cell(18) }),
       run,
     ],
   },
   {
     start: 11, goal: 13, key: 10, gate: 12, rocks: [5, 6, 15, 16], answer: 'LRRR', initial: '',
-    guide: [{ look: cell(12) }, { look: cell(10) }, arrow('L'), arrow('R'), arrow('R'), arrow('R'), run],
+    guide: [{ look: cell(12) }, { look: cell(10) }, arrow('L'), arrow('R'), arrow('R'), ask(arrow('R')), run],
   },
   {
     start: 10, goal: 2, magic: 'RU', rocks: [0, 8, 12, 19], answer: 'MM', initial: '',
-    guide: [{ look: '#spell > :last-child' }, arrow('M'), arrow('M'), run],
+    guide: [{ look: '#spell > :last-child' }, arrow('M'), ask(arrow('M')), run],
   },
   {
     start: 10, goal: 3, rocks: [1, 7, 14, 16], answer: 'RU', initial: '',
-    guide: [{ look: '#pip' }, { look: cell(14) }, arrow('R'), arrow('U'), run],
+    guide: [{ look: '#pip' }, { look: cell(14) }, arrow('R'), ask(arrow('U')), run],
   },
   {
     start: 5, goal: 17, times: 2, rocks: [1, 8, 15, 19], answer: 'RD', initial: '',
-    guide: [{ look: '#pip' }, arrow('R'), arrow('D'), { look: '#spell > :last-child' }, run],
+    guide: [{ look: '#pip' }, arrow('R'), ask(arrow('D')), { look: '#spell > :last-child' }, run],
   },
   {
     start: 10, goal: 2, signs: [[10], [12]], rocks: [4, 6, 14, 18], answer: 'RU', initial: '',
-    guide: [{ look: '#pip' }, arrow('R'), { look: cell(12) }, arrow('U'), run],
+    guide: [{ look: '#pip' }, arrow('R'), { look: cell(12) }, ask(arrow('U')), run],
   },
 ];

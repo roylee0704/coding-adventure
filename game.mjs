@@ -207,6 +207,7 @@ function draw() {
   render();
   progress();
   guide();
+  if (lesson !== null && program !== puzzle.initial) stand(program.length, trace({ ...puzzle, times: 1 }, program, game).path);
 }
 
 // Shows the current step of a lesson, without a render, so Pip can stay where he bumped.
@@ -214,12 +215,13 @@ function guide() {
   delete $('main').dataset.lesson;
   $('.point')?.classList.remove('point');
   if (lesson === null) return;
-  const { look, tap, footprints: shown } = puzzle.guide[lesson];
+  const { look, tap, try: asks, footprints: shown } = puzzle.guide[lesson];
   if (shown) {
     footprints = shown;
     render();
   }
-  $('main').dataset.lesson = look ? 'look' : 'tap';
+  const answer = asks ? 'try' : 'tap';
+  $('main').dataset.lesson = look ? 'look' : answer;
   $('#message').textContent = words.lesson[lesson];
   const target = $(look ?? tap);
   target.classList.add('point');
@@ -239,6 +241,46 @@ function pointHand() {
 function advance() {
   lesson++;
   guide();
+}
+
+// Pip answers a wrong try, and the hand comes to help.
+function help() {
+  $('main').dataset.lesson = 'tap';
+  pointHand();
+  $('#message').textContent = t.oops;
+}
+
+// Puts Pip where the commands before this one take him, and returns that square.
+function stand(i, path) {
+  const before = path.filter(({ command }) => command < i).map(({ square }) => square);
+  const position = before.at(-1) ?? puzzle.start;
+  for (const square of [puzzle.start, ...before]) $('#cells').children[square].classList.add('trail');
+  if (before.includes(puzzle.key)) openGate(true);
+  movePip(position);
+  return position;
+}
+
+// In a lesson, Pip does each command at once, so the player sees what it means. A wrong one is undone.
+async function practise(i) {
+  const { path, outcome, stop, bump } = trace({ ...puzzle, times: 1 }, program, game);
+  const slot = $('#code').children[i];
+  const right = program[i] === puzzle.answer[i];
+  const edited = i < history.at(-1).length;
+  lock(true);
+  let position = stand(i, path);
+  slot.classList.add('playing');
+  await wait(edited ? 400 : 100);
+  for (const { square } of path.filter(({ command }) => command === i)) position = await walk(position, square, 300 + i * 65);
+  if (outcome === 'blocked' && stop === i) bonk(slot, stop, stop, bump);
+  slot.classList.remove('playing');
+  await wait(right ? 250 : 900);
+  lock(false);
+  if (right) return advance();
+  program = history.pop();
+  selected = edited ? i : null;
+  render();
+  stand(i, path);
+  help();
 }
 
 function leaveLesson() {
@@ -354,7 +396,9 @@ function add(key) {
   program = program.slice(0, i) + key + program.slice(i + 1);
   selected = null;
   tone({ L: 392, U: 494, D: 587, R: 659, M: 784 }[key]);
-  render();
+  if (lesson === null) return render();
+  render($('#message').textContent); // Pip's words stay up while he moves.
+  practise(i);
 }
 
 function footprint() {
@@ -379,6 +423,20 @@ function hint() {
 function lock(on) {
   if (!on) hurry = false;
   running = $('main').inert = $('#help').disabled = $('#awards').disabled = $('#language').disabled = on;
+}
+
+// Moves Pip one square, and returns where he is.
+async function walk(from, square, note) {
+  $('#cells').children[from].classList.add('trail');
+  movePip(square);
+  tone(note);
+  await wait(game.slide ? 150 : 490);
+  if (square === puzzle.key && !$('#cells .taken')) {
+    openGate(true);
+    [784, 988, 1319].forEach((note, n) => setTimeout(() => tone(note, 0.3), n * 90));
+    await wait(500);
+  }
+  return square;
 }
 
 async function run() {
@@ -409,16 +467,7 @@ async function run() {
       if (inner) inner.classList.add('blocked');
       await wait(400);
     } else {
-      $('#cells').children[position].classList.add('trail');
-      position = square;
-      movePip(position);
-      tone(300 + command * 65 + count * 30);
-      await wait(game.slide ? 150 : 490);
-      if (square === puzzle.key && !$('#cells .taken')) {
-        openGate(true);
-        [784, 988, 1319].forEach((note, n) => setTimeout(() => tone(note, 0.3), n * 90));
-        await wait(500);
-      }
+      position = await walk(position, square, 300 + command * 65 + count * 30);
     }
     if (inner) inner.classList.remove('playing');
     if (moves[i + 1]?.command !== command) {
@@ -606,13 +655,15 @@ $('#reset').onclick = () => {
   selected = null;
   render();
 };
-// In a lesson, only the step's own target works. Looking around needs just a tap on Next or the board.
+// In a lesson, only the step's own target works, or any answer when Pip asks. Looking around needs just a
+// tap on Next or the board.
 $('.play').addEventListener(
   'click',
   (e) => {
     if (lesson === null || e.target.closest('#skip')) return;
-    const { look } = puzzle.guide[lesson];
+    const { look, try: asks } = puzzle.guide[lesson];
     if (!look && $('.point').contains(e.target)) return;
+    if (asks && e.target.closest('#arrows button, #cells button')) return;
     e.stopPropagation();
     if (look && e.target.closest('#onward, #field, .point')) {
       tone(700);
@@ -624,9 +675,12 @@ $('.play').addEventListener(
   },
   true,
 );
-// Runs after the target's own click. A run moves the lesson on when Pip stops.
-$('.play').onclick = () => {
-  if (lesson !== null && !running) advance();
+// Runs after the target's own click. When Pip moves, the lesson goes on once he stops.
+$('.play').onclick = (e) => {
+  if (lesson === null || running) return;
+  // Only a square can be a wrong answer here, because a wrong arrow makes Pip move.
+  if (puzzle.guide[lesson].try && !$('.point').contains(e.target)) help();
+  else advance();
 };
 $('#skip').onclick = (e) => {
   e.stopPropagation();

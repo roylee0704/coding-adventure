@@ -349,12 +349,10 @@ test('Thai and English have the same texts', () => {
 });
 
 test('each language is written in its own letters', () => {
-  const words = (text) =>
-    typeof text === 'function'
-      ? [text('L', 'L').replaceAll('L', '')] // L is a direction, and stands in for names and numbers.
-      : typeof text === 'object'
-        ? Object.values(text).flatMap(words)
-        : [text];
+  const words = (text) => {
+    if (typeof text === 'function') return [text('L', 'L').replaceAll('L', '')]; // L is a direction, and stands in for names and numbers.
+    return typeof text === 'object' ? Object.values(text).flatMap(words) : [text];
+  };
   // The language button is in the other language, and `magicRuns` takes a list.
   const special = ['other', 'switchTo', 'magicRuns'];
   const read = (language) => [
@@ -367,7 +365,7 @@ test('each language is written in its own letters', () => {
 
 test('a game that needs a full program can say so', () => {
   for (const { games: said } of Object.values(texts)) {
-    games.forEach(({ whole = false }, g) => assert.equal(Boolean(said[g].fillFirst), whole));
+    for (const [g, { whole = false }] of games.entries()) assert.equal(Boolean(said[g].fillFirst), whole);
   }
 });
 
@@ -393,6 +391,16 @@ test('every game has a lesson, and following its guide wins', () => {
         program = program.slice(0, i) + command + program.slice(i + 1);
         selected = null;
       }
+    }
+    const asked = guide.filter((step) => step.try);
+    assert.equal(asked.length, 1, `${name}: asks the player one question`);
+    const right = asked[0].tap.match(/data-key="(.)"/)?.[1];
+    const i = answer.length - 1;
+    for (const wrong of right ? [...games[g].commands].filter((command) => command !== right) : []) {
+      assert.notEqual(trace(lesson, answer.slice(0, i) + wrong, games[g]).outcome, 'goal', `${name}: ${wrong}`);
+    }
+    for (let length = 1; length <= answer.length; length++) {
+      assert.notEqual(trace(lesson, answer.slice(0, length), games[g]).outcome, 'blocked', name);
     }
     assert.equal(guide.at(-1).tap, '#run', name);
     assert.equal(program, answer, name);
