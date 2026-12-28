@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SET_SIZE, gameOf, games, isSuper, levels, levelsOf, step, trace } from './levels.mjs';
+import { SET_SIZE, gameOf, games, isSuper, lessons, levels, levelsOf, step, trace } from './levels.mjs';
 import { texts } from './text.mjs';
 
 const DIRECTIONS = ['U', 'D', 'L', 'R'];
@@ -369,4 +369,35 @@ test('a game that needs a full program can say so', () => {
   for (const { games: said } of Object.values(texts)) {
     games.forEach(({ whole = false }, g) => assert.equal(Boolean(said[g].fillFirst), whole));
   }
+});
+
+test('every game has a lesson, and following its guide wins', () => {
+  assert.equal(lessons.length, games.length);
+  lessons.forEach((lesson, g) => {
+    const { name, look } = games[g];
+    const { start, goal, key, gate, rocks, signs, answer, initial, guide } = lesson;
+    const squares = [goal, key, gate, ...(signs?.flat() ?? [start]), ...rocks].filter((square) => square !== undefined);
+    assert.equal(new Set(squares).size, squares.length, `${name}: pieces overlap`);
+    for (const { games: said } of Object.values(texts)) assert.equal(said[g].lesson.length, guide.length, name);
+
+    let program = initial;
+    let selected = null;
+    let guess = null;
+    for (const { tap = '' } of guide) {
+      const place = Number(tap.match(/nth-child\((\d+)\)/)?.[1]) - 1;
+      const command = tap.match(/data-key="(.)"/)?.[1];
+      if (tap.startsWith('#code')) selected = place;
+      if (tap.startsWith('#cells')) guess = place;
+      if (command) {
+        const i = selected ?? program.length;
+        program = program.slice(0, i) + command + program.slice(i + 1);
+        selected = null;
+      }
+    }
+    assert.equal(guide.at(-1).tap, '#run', name);
+    assert.equal(program, answer, name);
+    const { outcome, path } = trace(lesson, program, games[g]);
+    if (look) assert.equal(path.at(-1).square, guess, name);
+    else assert.equal(outcome, 'goal', name);
+  });
 });

@@ -16,9 +16,11 @@ Help Pip reach the star without bumping into rocks. These nine games each have f
 
 Levels 6 to 10 of each game are super levels, on the yellow buttons. Some have longer code. Others mix ideas: Bug Fix hides two bugs, Look Ahead repeats its code, Loop Land, Magic Move and Ice Slide add a key and a gate, and Garden Rules adds a fourth sign.
 
+Each game starts with level 0, a short lesson. Pip explains the idea, and a hand points at what to tap. It opens the first time a player tries a game. **Skip** leaves it, and the **0** button or **?** plays it again. Lessons earn no stars.
+
 Play in English or Thai. The game starts in the browser's language, and the **ไทย** / **EN** button at the top switches it.
 
-Tap **Hint** for the next move, or **?** for a reminder of the game you are in. On a phone, swipe the row of games to see them all. Use the number buttons to replay any puzzle. Each puzzle earns one star, and finishing the first five in a game earns a badge. Finishing the super levels earns a trophy. On a keyboard, use the arrow keys to add steps or rules, **M** for the wand, **Backspace** to undo, and **Enter** to run. In Look Ahead, use **Tab** to move between squares and **Enter** to choose one. The game reopens at your first unfinished puzzle. Stars, the language, and the sound setting stay in the current browser. The game has no sign-in, ads, or analytics.
+Tap **Hint** for the next move, or **?** for a reminder of the game you are in. On a phone, swipe the row of games to see them all. Use the number buttons to replay any puzzle. Each puzzle earns one star, and finishing the first five in a game earns a badge. Finishing the super levels earns a trophy. On a keyboard, use the arrow keys to add steps or rules, **M** for the wand, **Backspace** to undo, and **Enter** to run. In Look Ahead, use **Tab** to move between squares and **Enter** to choose one. The game reopens at your first unfinished puzzle. Stars, finished lessons, the language, and the sound setting stay in the current browser. The game has no sign-in, ads, or analytics.
 
 ## Run locally
 

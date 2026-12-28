@@ -211,3 +211,54 @@ export const levels = [
   { start: 15, goal: 9, signs: [[6, 7, 15], [1, 3, 13], [4, 11, 12], [2, 5, 8]], rocks: [0, 14, 16, 19], answer: 'URDR', initial: '' },
   { start: 19, goal: 2, signs: [[19], [11, 14], [5, 10, 16], [0, 1, 9]], rocks: [15, 18], answer: 'ULUR', initial: '' },
 ];
+
+// Level 0 of each game, in the order of `games`. Lessons earn no stars, so they are not in `levels`.
+// The `guide` leads the player one step at a time: `look` points at a part of the page, and `tap` waits
+// for the player to tap it. What Pip says at each step is the game's `lesson` in text.mjs.
+const arrow = (key) => ({ tap: `#arrows [data-key="${key}"]` });
+const run = { tap: '#run' };
+const cell = (square) => `#cells > :nth-child(${square + 1})`;
+export const lessons = [
+  {
+    start: 11, goal: 8, rocks: [1, 7, 14, 15], answer: 'RRU', initial: '',
+    guide: [{ look: '#pip' }, { look: cell(8) }, arrow('R'), arrow('R'), arrow('U'), run],
+  },
+  {
+    start: 11, goal: 13, rocks: [4, 7, 15, 18], answer: 'RR', initial: 'RU',
+    guide: [run, { tap: '#code > :nth-child(2)' }, arrow('R'), run],
+  },
+  {
+    start: 11, goal: 3, rocks: [0, 7, 14, 16], answer: 'RU', initial: '',
+    guide: [{ look: '#arrows [data-key="R"]' }, arrow('R'), arrow('U'), run],
+  },
+  {
+    start: 11, rocks: [2, 5, 9, 16], answer: 'RRD', initial: 'RRD',
+    guide: [
+      { look: '#code > :first-child' },
+      { look: cell(12), footprints: 1 },
+      { look: cell(13), footprints: 2 },
+      { tap: cell(18) },
+      run,
+    ],
+  },
+  {
+    start: 11, goal: 13, key: 10, gate: 12, rocks: [5, 6, 15, 16], answer: 'LRRR', initial: '',
+    guide: [{ look: cell(12) }, { look: cell(10) }, arrow('L'), arrow('R'), arrow('R'), arrow('R'), run],
+  },
+  {
+    start: 10, goal: 2, magic: 'RU', rocks: [0, 8, 12, 19], answer: 'MM', initial: '',
+    guide: [{ look: '#spell > :last-child' }, arrow('M'), arrow('M'), run],
+  },
+  {
+    start: 10, goal: 3, rocks: [1, 7, 14, 16], answer: 'RU', initial: '',
+    guide: [{ look: '#pip' }, { look: cell(14) }, arrow('R'), arrow('U'), run],
+  },
+  {
+    start: 5, goal: 17, times: 2, rocks: [1, 8, 15, 19], answer: 'RD', initial: '',
+    guide: [{ look: '#pip' }, arrow('R'), arrow('D'), { look: '#spell > :last-child' }, run],
+  },
+  {
+    start: 10, goal: 2, signs: [[10], [12]], rocks: [4, 6, 14, 18], answer: 'RU', initial: '',
+    guide: [{ look: '#pip' }, arrow('R'), { look: cell(12) }, arrow('U'), run],
+  },
+];

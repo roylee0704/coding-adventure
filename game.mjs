@@ -1,4 +1,4 @@
-import { MOVES, SET_SIZE, gameOf, games, isSuper, levels, levelsOf, trace } from './levels.mjs';
+import { MOVES, SET_SIZE, gameOf, games, isSuper, lessons, levels, levelsOf, trace } from './levels.mjs';
 import { texts } from './text.mjs';
 
 const $ = (selector) => document.querySelector(selector);
@@ -12,6 +12,7 @@ let language,
   index,
   game,
   words, // The texts of this game, or of its super levels.
+  lesson, // The step of the guide in level 0, or null in a normal level.
   puzzle,
   program,
   selected,
@@ -23,6 +24,9 @@ let audio;
 let sound = recall('quest-sound') !== false;
 const stars = recall('quest-stars');
 const earned = new Set([...levels.keys()].filter((i) => Array.isArray(stars) && stars.includes(i)));
+
+const lessonsDone = recall('quest-lessons');
+const taught = new Set(Array.isArray(lessonsDone) ? lessonsDone : []); // The games whose lesson is done or skipped.
 
 function recall(name) {
   try {
@@ -104,11 +108,17 @@ function movePip(position) {
 
 function progress() {
   $('#score').textContent = earned.size;
-  $('#levels').replaceChildren();
+  const zero = document.createElement('button');
+  zero.className = 'zero';
+  zero.textContent = 0;
+  zero.setAttribute('aria-label', t.lessonName);
+  zero.setAttribute('aria-current', lesson !== null);
+  zero.onclick = () => teach(gameOf(index));
+  $('#levels').replaceChildren(zero);
   for (const i of levelsOf(gameOf(index))) {
     const button = document.createElement('button');
     button.setAttribute('aria-label', earned.has(i) ? t.levelDone(levelName(i)) : levelName(i));
-    button.setAttribute('aria-current', i === index);
+    button.setAttribute('aria-current', i === index && lesson === null);
     button.classList.toggle('super', isSuper(i));
     if (earned.has(i)) button.append(image('star', t.done));
     else button.textContent = number(i);
@@ -125,11 +135,23 @@ function levelName(i) {
   return isSuper(i) ? t.superLevel(number(i)) : t.level(number(i));
 }
 
-function load(i) {
+// Opens a level, but starts a game that is new to the player with its lesson.
+function begin(i) {
+  const g = gameOf(i);
+  if (taught.has(g) || levelsOf(g).some((mine) => earned.has(mine))) load(i);
+  else teach(g);
+}
+
+function teach(g) {
+  load(levelsOf(g)[0], 0);
+}
+
+function load(i, step = null) {
   if (running) return;
   index = i;
+  lesson = step;
   game = games[gameOf(i)];
-  puzzle = levels[i];
+  puzzle = lesson === null ? levels[i] : lessons[gameOf(i)];
   program = puzzle.initial;
   selected = guess = null;
   footprints = 0;
@@ -144,9 +166,9 @@ function draw() {
   $('main').dataset.game = game.name;
   tabs.forEach((tab, g) => tab.setAttribute('aria-pressed', g === gameOf(index)));
   showTab(tabs[gameOf(index)]);
-  $('#mission').textContent = words.mission;
+  $('#mission').textContent = lesson === null ? words.mission : t.helpTitle(words.name);
   $('#owner').textContent = words.owner ?? t.yourCode;
-  $('#level').textContent = t.level(number(index));
+  $('#level').textContent = t.level(lesson === null ? number(index) : 0);
   $('#level').classList.toggle('super', isSuper(index));
   $('#reset span').textContent = puzzle.initial ? t.reset : t.clear;
   $('#cells').replaceChildren();
@@ -182,6 +204,45 @@ function draw() {
   showSpell(puzzle);
   render();
   progress();
+  guide();
+}
+
+// Shows the current step of a lesson, without a render, so Pip can stay where he bumped.
+function guide() {
+  delete $('main').dataset.lesson;
+  $('.point')?.classList.remove('point');
+  if (lesson === null) return;
+  const { look, tap, footprints: shown } = puzzle.guide[lesson];
+  if (shown) {
+    footprints = shown;
+    render();
+  }
+  $('main').dataset.lesson = look ? 'look' : 'tap';
+  $('#message').textContent = words.lesson[lesson];
+  const target = $(look ?? tap);
+  target.classList.add('point');
+  target.scrollIntoView({ block: 'nearest' });
+  pointHand();
+}
+
+function pointHand() {
+  if (lesson === null) return;
+  const { left, top, width, height } = $('.point').getBoundingClientRect();
+  const play = $('.play').getBoundingClientRect();
+  const across = width > height * 3 ? 0.8 : 0.5; // On a wide button, the hand stays off the word.
+  $('#hand').style.left = `${left - play.left + width * across}px`;
+  $('#hand').style.top = `${top - play.top + height * 0.6}px`;
+}
+
+function advance() {
+  lesson++;
+  guide();
+}
+
+function leaveLesson() {
+  taught.add(gameOf(index));
+  remember('quest-lessons', [...taught]);
+  load(index);
 }
 
 // On a phone the tabs scroll sideways. This moves only that row, never the page.
@@ -369,6 +430,10 @@ async function run() {
   }
   if (outcome === 'goal') return win();
   lock(false);
+  if (lesson !== null) {
+    selected = null; // The lesson asks the player to tap the red step.
+    return advance();
+  }
   if (game.look) {
     $('#message').textContent = t.guessWrong;
     return;
@@ -442,12 +507,12 @@ function setDone(i) {
 }
 
 async function win() {
+  if (lesson !== null) return graduate();
   const fresh = !earned.has(index);
   earned.add(index);
   remember('quest-stars', [...earned]);
   progress();
-  document.body.className = fresh ? 'won fresh' : 'won';
-  [523, 659, 784, 1047].forEach((note, i) => setTimeout(() => tone(note, 0.4), i * 105));
+  cheer(fresh);
   const complete = earned.size === levels.length;
   const badge = fresh && setDone(index);
   const prize = isSuper(index) ? t.superBadge(words.badge) : words.badge;
@@ -468,9 +533,28 @@ async function win() {
       : nextGame === gameOf(index)
         ? t.nextLevel
         : (isSuper(target) ? t.nextSuper : t.nextGame)(t.games[nextGame].name),
-    () => load(complete ? (index + 1) % levels.length : target),
+    () => (complete ? load((index + 1) % levels.length) : begin(target)),
     'star',
   );
+  confetti();
+}
+
+async function graduate() {
+  cheer(false);
+  await wait(700);
+  lock(false);
+  const { learned } = words;
+  leaveLesson();
+  show(t.won, learned, t.playNow, null, 'star');
+  confetti();
+}
+
+function cheer(fresh) {
+  document.body.className = fresh ? 'won fresh' : 'won';
+  [523, 659, 784, 1047].forEach((note, i) => setTimeout(() => tone(note, 0.4), i * 105));
+}
+
+function confetti() {
   for (let i = 0; i < 38; i++) {
     const piece = document.createElement('i');
     piece.style.background = ['#ffc12b', '#9167ff', '#16cf99', '#ff7575'][i % 4];
@@ -492,7 +576,7 @@ tabs.forEach((tab, g) => {
   tab.append(document.createElement('span'));
   tab.onclick = () => {
     const mine = levelsOf(g);
-    load(mine.find((i) => !earned.has(i)) ?? mine[0]);
+    begin(mine.find((i) => !earned.has(i)) ?? mine[0]);
   };
 });
 $('#arrows').onclick = (e) => {
@@ -510,6 +594,34 @@ $('#reset').onclick = () => {
   selected = null;
   render();
 };
+// In a lesson, only the step's own target works. Looking around needs just a tap on Next or the board.
+$('.play').addEventListener(
+  'click',
+  (e) => {
+    if (lesson === null || e.target.closest('#skip')) return;
+    const { look } = puzzle.guide[lesson];
+    if (!look && $('.point').contains(e.target)) return;
+    e.stopPropagation();
+    if (look && e.target.closest('#onward, #field, .point')) {
+      tone(700);
+      return advance();
+    }
+    tone(260);
+    $('#hand').getAnimations().forEach((animation) => animation.cancel());
+    $('#hand').animate([{ scale: 1 }, { scale: 1.5 }, { scale: 1 }], 400);
+  },
+  true,
+);
+// Runs after the target's own click. A run moves the lesson on when Pip stops.
+$('.play').onclick = () => {
+  if (lesson !== null && !running) advance();
+};
+$('#skip').onclick = (e) => {
+  e.stopPropagation();
+  leaveLesson();
+};
+window.onresize = pointHand;
+document.fonts.ready.then(pointHand);
 $('#run').onclick = run;
 $('#hint').onclick = hint;
 $('#close').onclick = () => dialog.close();
@@ -541,8 +653,18 @@ $('#language').onclick = () => {
   draw();
   tone(700);
 };
-$('#help').onclick = () =>
-  show(t.helpTitle(words.name), words.help.join('\n'), t.gotIt);
+$('#help').onclick = () => {
+  const details = document.createDocumentFragment();
+  const replay = document.createElement('button');
+  replay.className = 'replay';
+  replay.append(image('hand'), t.showMe);
+  replay.onclick = () => {
+    dialog.close();
+    teach(gameOf(index));
+  };
+  details.append(words.help.join('\n'), replay);
+  show(t.helpTitle(words.name), details, t.gotIt);
+};
 $('#awards').onclick = () =>
   show(
     t.myBadges,
@@ -560,7 +682,7 @@ $('#level').onclick = () => {
     (button, i) =>
       (button.onclick = () => {
         dialog.close();
-        load(levelsOf(gameOf(index))[i]);
+        $('#levels').children[i].click();
       }),
   );
 };
@@ -569,14 +691,16 @@ document.onkeydown = (e) => {
   const key = keys[e.key];
   if (game.commands.includes(key)) {
     e.preventDefault();
-    add(key);
+    $(`#arrows [data-key="${key}"]`).click();
   }
   if (e.key === 'Backspace') $('#undo').click();
   // A focused button handles Enter itself.
-  if (e.key === 'Enter' && !e.repeat && !e.target.closest('button')) run();
+  if (e.key === 'Enter' && !e.repeat && !e.target.closest('button')) {
+    $(lesson !== null && puzzle.guide[lesson].look ? '#onward' : '#run').click();
+  }
 };
 ['bot-oops', 'gate-open'].forEach((name) => image(name)); // Preload, so they show at once.
 $('#total').textContent = levels.length;
 showSound();
 speak(recall('quest-language') ?? navigator.language.slice(0, 2));
-load(Math.max(unearned(), 0));
+begin(Math.max(unearned(), 0));

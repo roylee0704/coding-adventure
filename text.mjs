@@ -1,5 +1,6 @@
 // Every word the player sees or hears, once per language. `games` follows the order in levels.mjs, and a
-// game's `super` texts replace its normal ones in super levels.
+// game's `super` texts replace its normal ones in super levels. In a `lesson` Pip is the one talking, once
+// per step of its guide, and `learned` names the idea at the end.
 const en = {
   other: 'ไทย', // The language button names the language it switches to, in that language.
   switchTo: 'เปลี่ยนเป็นภาษาไทย',
@@ -29,6 +30,11 @@ const en = {
   signs: ['Flower', 'Mushroom', 'Butterfly', 'Snail'],
   directions: { L: 'Left', U: 'Up', D: 'Down', R: 'Right', M: 'Magic' },
 
+  lessonName: 'Level 0, learn to play',
+  skip: 'Skip',
+  onward: 'Next →',
+  playNow: 'Play level 1 →',
+  showMe: 'Show me how',
   level: (n) => `Level ${n}`,
   superLevel: (n) => `Super level ${n}`,
   levelDone: (level) => `${level}, done`,
@@ -95,6 +101,15 @@ const en = {
       badge: 'Trail Scout',
       mission: 'Help Pip reach the star!',
       help: ['Tap arrows to build Pip’s path.', 'Go around the rocks to the star.', 'Tap Run to watch Pip go!'],
+      lesson: [
+        'Hi, I’m Pip! I’m a robot. I do what your code says.',
+        'I want this star. Can you help me?',
+        'Tap right. I will go 1 square right.',
+        'Tap right one more time.',
+        'Now tap up, to the star!',
+        'Your code is ready. Tap Run!',
+      ],
+      learned: 'You gave Pip steps in order. That is code!',
     },
     {
       name: 'Bug Fix',
@@ -105,6 +120,13 @@ const en = {
         mission: 'Fix two arrows to reach the star!',
         help: ['Two arrows are wrong.', 'Fix one, then look for the other.', 'Tap Run to test your fixes!'],
       },
+      lesson: [
+        'My code has a bug! A bug is a mistake. Tap Run and watch me.',
+        'Bonk! This arrow is the bug. Tap it.',
+        'The star is on my right. Tap right.',
+        'You fixed it! Tap Run again.',
+      ],
+      learned: 'You found a mistake and fixed it. That is debugging!',
     },
     {
       name: 'Loop Land',
@@ -115,6 +137,13 @@ const en = {
         mission: 'Get the key, then the star!',
         help: ['Every arrow moves Pip 2 squares.', 'Go to the key first.', 'Then use the gate to reach the star!'],
       },
+      lesson: [
+        'See the ×2? Every arrow moves me 2 squares.',
+        'Tap right. I will go right, right!',
+        'Tap up. I will go up, up!',
+        'Tap Run and count my moves!',
+      ],
+      learned: 'One arrow did the same move again. That is a loop!',
     },
     {
       name: 'Look Ahead',
@@ -126,12 +155,30 @@ const en = {
         mission: 'Where will the loop stop?',
         help: ['Pip runs the code in every round.', 'Start each round where he stopped.', 'Tap the square where he will end.'],
       },
+      lesson: [
+        'This time I wrote the code. Let’s read it!',
+        'The first arrow goes right. I will be here.',
+        'Right again. Now I will be here.',
+        'The last arrow goes down. Tap where I will stop.',
+        'Tap Run. Let’s see if you are right!',
+      ],
+      learned: 'You read the code before it ran. Coders do that too!',
     },
     {
       name: 'Key Quest',
       badge: 'Key Keeper',
       mission: 'Get the key to open the gate!',
       help: ['The gate is locked.', 'Go to the key first.', 'Then use the gate to reach the star!'],
+      lesson: [
+        'This gate is locked. It stops me.',
+        'This key opens the gate. I need it first!',
+        'Tap left. I will get the key.',
+        'Tap right. I will come back.',
+        'Tap right. I will go through the gate.',
+        'Tap right once more, to the star!',
+        'Tap Run!',
+      ],
+      learned: 'First the key, then the gate. In code, order matters!',
     },
     {
       name: 'Magic Move',
@@ -142,6 +189,13 @@ const en = {
         mission: 'Get the key, then the star!',
         help: ['One wand does many moves.', 'Go to the key first.', 'Then use the gate to reach the star!'],
       },
+      lesson: [
+        'My wand knows 2 moves: right, then up.',
+        'Tap the wand. 1 block does both moves!',
+        'Tap the wand again.',
+        'Tap Run and watch the magic!',
+      ],
+      learned: 'One block did many moves. That is a function!',
     },
     {
       name: 'Ice Slide',
@@ -152,6 +206,14 @@ const en = {
         mission: 'Get the key, then the star!',
         help: ['A locked gate stops Pip like a rock.', 'Slide over the key to get it.', 'Then slide through the gate!'],
       },
+      lesson: [
+        'Brrr, ice! I slide until something stops me.',
+        'This rock will stop me.',
+        'Tap right. I will slide to the rock.',
+        'Tap up. I will slide to the star!',
+        'Tap Run and watch me slide!',
+      ],
+      learned: 'Pip slid until something stopped him. That is “repeat until”!',
     },
     {
       name: 'Dance Party',
@@ -160,6 +222,14 @@ const en = {
       mission: 'Make a dance that repeats!',
       help: ['Make one short dance for Pip.', 'He does it again in every round.', 'Look for a pattern to the star!'],
       fillFirst: 'Fill every step of the dance first!',
+      lesson: [
+        'Let’s dance! You make the steps, and I repeat them.',
+        'Tap right. That is step 1.',
+        'Tap down. That is the whole dance!',
+        'I will do the dance 2 times, once for each number.',
+        'Tap Run and watch me dance!',
+      ],
+      learned: 'A small dance went a long way. That is a pattern!',
     },
     {
       name: 'Garden Rules',
@@ -168,6 +238,14 @@ const en = {
       mission: 'Make a rule for each sign!',
       help: ['Pick one arrow for each sign.', 'Pip walks straight to the next sign.', 'Same sign? Same rule, every time!'],
       fillFirst: 'Give every sign an arrow first!',
+      lesson: [
+        'I’m on a flower. A sign tells me which way to go.',
+        'Make a rule: at a flower, go right. Tap right.',
+        'Then I will walk to this mushroom.',
+        'Make a rule: at a mushroom, go up. Tap up.',
+        'Tap Run. I will follow your rules!',
+      ],
+      learned: 'If Pip sees a sign, then he follows its rule. That is “if, then”!',
     },
   ],
 };
@@ -202,6 +280,11 @@ const th = {
   signs: ['ดอกไม้', 'เห็ด', 'ผีเสื้อ', 'หอยทาก'],
   directions: { L: 'ซ้าย', U: 'ขึ้น', D: 'ลง', R: 'ขวา', M: 'ไม้วิเศษ' },
 
+  lessonName: 'ด่าน 0 หัดเล่น',
+  skip: 'ข้าม',
+  onward: 'ต่อไป →',
+  playNow: 'เล่นด่าน 1 →',
+  showMe: 'สอนหนูเล่นหน่อย',
   level: (n) => `ด่าน ${n}`,
   superLevel: (n) => `ด่านพิเศษ ${n}`,
   levelDone: (level) => `${level} ผ่านแล้ว`,
@@ -268,6 +351,15 @@ const th = {
       badge: 'นักแกะรอย',
       mission: 'พาพิพไปหาดาวกัน!',
       help: ['แตะลูกศรเพื่อสร้างทางให้พิพ', 'เดินอ้อมก้อนหินไปหาดาว', 'แตะเริ่มเลย แล้วดูพิพเดิน!'],
+      lesson: [
+        'สวัสดี เราชื่อพิพ! เป็นหุ่นยนต์ที่ทำตามโค้ดของหนู',
+        'พิพอยากได้ดาวดวงนี้ ช่วยหน่อยนะ',
+        'แตะลูกศรขวา พิพจะเดินไปทางขวา 1 ช่อง',
+        'แตะลูกศรขวาอีกครั้ง',
+        'แตะลูกศรขึ้น ไปหาดาวกัน!',
+        'โค้ดพร้อมแล้ว แตะเริ่มเลย!',
+      ],
+      learned: 'หนูบอกพิพทีละขั้นตามลำดับ นี่แหละคือโค้ด!',
     },
     {
       name: 'แก้บั๊ก',
@@ -278,6 +370,13 @@ const th = {
         mission: 'แก้ลูกศร 2 อัน ให้พิพถึงดาว!',
         help: ['มีลูกศรผิดอยู่ 2 อัน', 'แก้อันแรก แล้วหาอีกอัน', 'แตะเริ่มเลย เพื่อดูว่าแก้ถูกไหม!'],
       },
+      lesson: [
+        'โค้ดของพิพมีบั๊ก! บั๊กคือจุดที่ผิด แตะเริ่มเลย แล้วคอยดูนะ',
+        'โป๊ก! ลูกศรนี้คือบั๊ก แตะเลย',
+        'ดาวอยู่ทางขวา แตะลูกศรขวา',
+        'แก้แล้ว! แตะเริ่มเลยอีกครั้ง',
+      ],
+      learned: 'หนูหาจุดที่ผิดแล้วแก้ได้ นี่แหละคือการแก้บั๊ก!',
     },
     {
       name: 'แดนวนซ้ำ',
@@ -288,6 +387,13 @@ const th = {
         mission: 'เก็บกุญแจ แล้วไปหาดาว!',
         help: ['ลูกศรทุกอันพาพิพเดิน 2 ช่อง', 'ไปเก็บกุญแจก่อน', 'แล้วเดินผ่านประตูไปหาดาว!'],
       },
+      lesson: [
+        'เห็น ×2 ไหม? ลูกศร 1 อัน พาพิพเดิน 2 ช่อง',
+        'แตะลูกศรขวา พิพจะไปขวา 2 ช่อง',
+        'แตะลูกศรขึ้น พิพจะขึ้นไป 2 ช่อง',
+        'แตะเริ่มเลย แล้วนับก้าวของพิพนะ!',
+      ],
+      learned: 'ลูกศรอันเดียวทำซ้ำได้ นี่แหละคือการวนซ้ำ!',
     },
     {
       name: 'ทายจุดหยุด',
@@ -299,12 +405,30 @@ const th = {
         mission: 'วนซ้ำแล้วจะหยุดที่ไหน?',
         help: ['พิพทำตามโค้ดซ้ำทุกรอบ', 'รอบใหม่เริ่มจากช่องที่พิพหยุด', 'แตะช่องที่พิพจะหยุดตอนจบ'],
       },
+      lesson: [
+        'คราวนี้พิพเขียนโค้ดเอง มาอ่านด้วยกันนะ!',
+        'ลูกศรแรกไปทางขวา พิพจะมาอยู่ตรงนี้',
+        'ไปทางขวาอีกครั้ง พิพจะมาอยู่ตรงนี้',
+        'ลูกศรสุดท้ายลงข้างล่าง แตะช่องที่พิพจะหยุด',
+        'แตะเริ่มเลย มาดูกันว่าทายถูกไหม!',
+      ],
+      learned: 'หนูอ่านโค้ดออกก่อนที่มันจะทำงาน นักเขียนโค้ดก็ทำแบบนี้!',
     },
     {
       name: 'ตามหากุญแจ',
       badge: 'ผู้พิทักษ์กุญแจ',
       mission: 'เก็บกุญแจมาเปิดประตู!',
       help: ['ประตูล็อกอยู่', 'ไปเก็บกุญแจก่อน', 'แล้วเดินผ่านประตูไปหาดาว!'],
+      lesson: [
+        'ประตูนี้ล็อกอยู่ พิพเดินผ่านไม่ได้',
+        'กุญแจนี้เปิดประตูได้ ต้องเก็บก่อนนะ!',
+        'แตะลูกศรซ้าย ไปเก็บกุญแจกัน',
+        'แตะลูกศรขวา พิพจะเดินกลับมา',
+        'แตะลูกศรขวา พิพจะเดินผ่านประตู',
+        'แตะลูกศรขวาอีกครั้ง ไปหาดาว!',
+        'แตะเริ่มเลย!',
+      ],
+      learned: 'เก็บกุญแจก่อน แล้วค่อยผ่านประตู ลำดับในโค้ดสำคัญมาก!',
     },
     {
       name: 'ไม้วิเศษ',
@@ -315,6 +439,13 @@ const th = {
         mission: 'เก็บกุญแจ แล้วไปหาดาว!',
         help: ['ไม้วิเศษ 1 อัน เดินได้หลายก้าว', 'ไปเก็บกุญแจก่อน', 'แล้วเดินผ่านประตูไปหาดาว!'],
       },
+      lesson: [
+        'ไม้วิเศษจำได้ 2 ก้าว ไปทางขวา แล้วขึ้นข้างบน',
+        'แตะไม้วิเศษ ปุ่มเดียวเดินได้ 2 ก้าว!',
+        'แตะไม้วิเศษอีกครั้ง',
+        'แตะเริ่มเลย แล้วดูเวทมนตร์นะ!',
+      ],
+      learned: 'ปุ่มเดียวทำได้หลายก้าว นี่แหละคือฟังก์ชัน!',
     },
     {
       name: 'ลานน้ำแข็ง',
@@ -325,6 +456,14 @@ const th = {
         mission: 'เก็บกุญแจ แล้วไปหาดาว!',
         help: ['ประตูที่ล็อกขวางพิพเหมือนก้อนหิน', 'ลื่นผ่านกุญแจเพื่อเก็บกุญแจ', 'แล้วลื่นผ่านประตูไปเลย!'],
       },
+      lesson: [
+        'หนาวจัง น้ำแข็งนี่! พิพจะลื่นไปจนมีอะไรมาขวาง',
+        'ก้อนหินนี้จะขวางพิพไว้',
+        'แตะลูกศรขวา พิพจะลื่นไปถึงก้อนหิน',
+        'แตะลูกศรขึ้น พิพจะลื่นไปหาดาว!',
+        'แตะเริ่มเลย แล้วดูพิพลื่นนะ!',
+      ],
+      learned: 'พิพลื่นไปจนมีอะไรมาขวาง นี่แหละคือการทำซ้ำจนกว่าจะหยุด!',
     },
     {
       name: 'ปาร์ตี้เต้นรำ',
@@ -333,6 +472,14 @@ const th = {
       mission: 'คิดท่าเต้นที่ทำซ้ำได้!',
       help: ['คิดท่าเต้นสั้น ๆ ให้พิพ', 'พิพจะเต้นท่าเดิมซ้ำทุกรอบ', 'หาท่าที่พาพิพไปถึงดาว!'],
       fillFirst: 'ใส่ท่าเต้นให้ครบทุกช่องก่อนนะ!',
+      lesson: [
+        'มาเต้นกัน! หนูคิดท่า แล้วพิพจะเต้นซ้ำ',
+        'แตะลูกศรขวา นี่คือท่าที่ 1',
+        'แตะลูกศรลง ครบ 1 ชุดแล้ว!',
+        'พิพจะเต้นชุดนี้ 2 รอบ ตามตัวเลขตรงนี้',
+        'แตะเริ่มเลย แล้วดูพิพเต้นนะ!',
+      ],
+      learned: 'ท่าสั้น ๆ ทำซ้ำแล้วไปได้ไกล นี่แหละคือรูปแบบ!',
     },
     {
       name: 'กฎในสวน',
@@ -341,6 +488,14 @@ const th = {
       mission: 'ตั้งกฎให้ป้ายทุกแบบ!',
       help: ['เลือกลูกศรให้ป้ายแต่ละแบบ', 'พิพเดินตรงไปจนเจอป้ายต่อไป', 'ป้ายเหมือนกัน ใช้กฎเดียวกันทุกครั้ง!'],
       fillFirst: 'เลือกลูกศรให้ครบทุกป้ายก่อนนะ!',
+      lesson: [
+        'พิพยืนอยู่บนดอกไม้ ป้ายจะบอกว่าต้องไปทางไหน',
+        'ตั้งกฎว่า เจอดอกไม้ให้ไปทางขวา แตะลูกศรขวา',
+        'แล้วพิพจะเดินไปเจอเห็ดดอกนี้',
+        'ตั้งกฎว่า เจอเห็ดให้ขึ้นข้างบน แตะลูกศรขึ้น',
+        'แตะเริ่มเลย พิพจะทำตามกฎของหนู!',
+      ],
+      learned: 'ถ้าเจอป้าย พิพก็ทำตามกฎ นี่แหละคือ “ถ้า...ก็...”!',
     },
   ],
 };
